@@ -1,9 +1,6 @@
-/* The application as a sheet of paper with a ticket stub at the foot, joined by a
-   perforated seam. The stub fills in as you write, and tears off as your
-   receipt once the application is sent. */
+/* The application as a sheet of paper. */
 
-/* A4: 210 × 297 mm, stub included, like a form with a tear-off slip at the
-   bottom. On narrow screens the content is taller than an A4 page that wide, so
+/* A4: 210 × 297 mm. On narrow screens the content is taller than an A4 page that wide, so
    the sheet simply grows to fit. */
 .paper {
   position: relative;
@@ -14,7 +11,7 @@
   /* Centered in its column, so on wide screens it sits nearer the middle. */
   margin-inline: auto;
   aspect-ratio: 210 / 297;
-  /* Real shadow around the cut shape (notches included). */
+  /* Real shadow around the sheet. */
   filter: drop-shadow(0 1px 1px rgb(14 12 17 / 0.08)) drop-shadow(0 18px 40px rgb(14 12 17 / 0.1));
 }
 
@@ -58,56 +55,6 @@
   }
 }
 
-/* ───────── Stub ───────── */
-.paper-stub {
-  position: relative;
-  padding: clamp(20px, 3vw, 26px) clamp(20px, 3.4vw, 32px);
-  border-radius: 0 0 3px 3px;
-  background: var(--color-ink);
-  color: #fff;
-  /* The top edge is the stub's half of the perforation: a half-circle notch at
-     each corner, and a row of half-holes between them (lined up with the
-     sheet's half in .paper-perf). The same edge stays once it's torn off, so
-     the receipt is plainly the piece that came off this sheet. */
-  -webkit-mask:
-    radial-gradient(circle 11px at left top, #0000 10.5px, #000 11px),
-    radial-gradient(circle 11px at right top, #0000 10.5px, #000 11px),
-    radial-gradient(circle 2px at 5px 0, #0000 1.6px, #000 2px) 18px 0 / 10px 100% repeat-x;
-  -webkit-mask-composite: source-in;
-  mask:
-    radial-gradient(circle 11px at left top, #0000 10.5px, #000 11px),
-    radial-gradient(circle 11px at right top, #0000 10.5px, #000 11px),
-    radial-gradient(circle 2px at 5px 0, #0000 1.6px, #000 2px) 18px 0 / 10px 100% repeat-x;
-  mask-composite: intersect;
-}
-
-.paper-barcode {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  height: 34px;
-  color: rgb(255 255 255 / 0.7);
-}
-.paper-barcode span {
-  width: var(--w);
-  background: currentColor;
-  border-radius: 0.5px;
-}
-
-/* The perforation: a row of punched holes along the seam, between the notches. */
-.paper-perf {
-  position: relative;
-  z-index: 1;
-  height: 0;
-}
-.paper-perf::before {
-  content: '';
-  position: absolute;
-  inset: -2px 18px auto;
-  height: 4px;
-  background: radial-gradient(circle, var(--color-paper) 1.6px, #0000 2px) 0 50% / 10px 4px repeat-x;
-}
-
 /* ───────── Sheet ───────── */
 .paper-sheet {
   position: relative;
@@ -115,18 +62,12 @@
   flex: 1;
   flex-direction: column;
   padding: clamp(24px, 3.6vw, 40px) clamp(20px, 4.4vw, 48px);
-  border-radius: 3px 3px 0 0;
+  border-radius: 3px;
   /* Warm, slightly off-white paper with a fine fibre grain. */
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4  0 0 0 0 .34  0 0 0 0 .26  .09 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
     radial-gradient(120% 80% at 50% 40%, #fffdf8 60%, #f8f3e8);
   color: var(--color-ink);
-  -webkit-mask:
-    radial-gradient(circle 11px at left bottom, #0000 10.5px, #000 11px) left / 51% 100% no-repeat,
-    radial-gradient(circle 11px at right bottom, #0000 10.5px, #000 11px) right / 51% 100% no-repeat;
-  mask:
-    radial-gradient(circle 11px at left bottom, #0000 10.5px, #000 11px) left / 51% 100% no-repeat,
-    radial-gradient(circle 11px at right bottom, #0000 10.5px, #000 11px) right / 51% 100% no-repeat;
 }
 
 /* Top-right corner folded over: the desk shows where the corner was, and the
@@ -265,74 +206,7 @@
   }
 }
 
-/* The torn-off stub: exactly the stub from the sheet, at the sheet's width,
-   lying where it landed after the rip. */
-.paper-receipt {
-  position: relative;
-  width: 100%;
-  max-width: 210mm;
-  margin-inline: auto;
-  rotate: -1.5deg;
-  filter: drop-shadow(0 1px 1px rgb(14 12 17 / 0.08)) drop-shadow(0 18px 40px rgb(14 12 17 / 0.1));
-}
-
-/* ───────── Rip ─────────
-   The stub is pulled down from its left end, so the tear runs along the
-   perforation from left to right in a few jerks, pivoting on the far corner;
-   when it reaches the corner the stub drops free and settles, and the sheet
-   lifts away. */
-@media (prefers-reduced-motion: no-preference) {
-  .paper.is-tearing .paper-stub {
-    transform-origin: right top;
-    animation: paper-rip 0.95s both;
-  }
-  .paper.is-tearing .paper-sheet,
-  .paper.is-tearing .paper-perf,
-  .paper.is-tearing::after {
-    animation: paper-sheet-away 0.95s both;
-  }
-}
-
-@keyframes paper-rip {
-  0% {
-    rotate: 0deg;
-    translate: 0 0;
-    animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
-  }
-  14% {
-    rotate: -0.9deg;
-    animation-timing-function: linear;
-  }
-  22% {
-    rotate: -1.1deg;
-    animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
-  }
-  34% {
-    rotate: -2.3deg;
-    animation-timing-function: linear;
-  }
-  40% {
-    rotate: -2.5deg;
-    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
-  }
-  /* Torn through to the far corner: it lets go. */
-  50% {
-    rotate: -3.4deg;
-    translate: 0 0;
-    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  }
-  74% {
-    rotate: -1.3deg;
-    translate: 0 16px;
-    animation-timing-function: ease-in-out;
-  }
-  to {
-    rotate: -1.5deg;
-    translate: 0 14px;
-  }
-}
-
-/* The confirmation under the receipt fades up once the stub has landed. */
+/* The confirmation fades up once the sheet is stamped. */
 @media (prefers-reduced-motion: no-preference) {
   .paper-sent-note {
     animation: paper-note-in 0.5s var(--ease-out) 0.35s both;
@@ -342,18 +216,6 @@
   from {
     opacity: 0;
     translate: 0 10px;
-  }
-}
-
-@keyframes paper-sheet-away {
-  0%,
-  50% {
-    opacity: 1;
-    translate: 0 0;
-  }
-  to {
-    opacity: 0;
-    translate: 0 -22px;
   }
 }
 
@@ -444,8 +306,7 @@ html[data-pen-hidden] .pen-cursor {
 }
 
 /* ───────── Plain sheet (Contact) ─────────
-   The same paper without the tear-off stub: only as tall as its fields, with
-   square bottom corners instead of the stub notches, and one fold crease. */
+   The same paper, only as tall as its fields, with one fold crease. */
 .paper.paper-plain {
   aspect-ratio: auto;
 }
@@ -458,9 +319,4 @@ html[data-pen-hidden] .pen-cursor {
     rgb(14 12 17 / 0.06) calc(50% + 1px),
     #0000 calc(50% + 16px)
   );
-}
-.paper-plain .paper-sheet {
-  border-radius: 3px;
-  -webkit-mask: none;
-  mask: none;
 }

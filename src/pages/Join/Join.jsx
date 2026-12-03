@@ -15,7 +15,7 @@ export default function Join() {
               Become a <span className="text-genesis-gradient type-accent">Member</span>
             </h2>
             <p className="type-lede mt-6 max-w-[36ch] text-ink/70">
-              Fill in the sheet to tell us about yourself and the department you want to join. Your member pass fills in as you write.
+              Fill in the sheet to tell us about yourself and the department you want to join.
             </p>
             <ScratchHint className="mt-16 ml-24" />
           </div>

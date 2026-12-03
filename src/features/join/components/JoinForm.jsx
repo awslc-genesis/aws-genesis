@@ -1,68 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 
 import TransitionLink from '@/components/common/TransitionLink'
 import { cn } from '@/utils/cn'
 
 import { DEPARTMENTS, facebookUrl, validate, YEARS } from '../fields'
-import { createRipAudio, playRip } from '../ripSound'
 import { submitApplication } from '../submitApplication'
 import { Choices, Field } from './PaperFields'
 
-// How long the Received stamp sits on the sheet before the stub is torn off,
-// and how long the rip takes (matches paper-rip in PaperForm.css).
+// How long the Received stamp sits on the sheet before the confirmation shows.
 const STAMP_MS = 1100
-const TEAR_MS = 950
 
 const TODAY = new Intl.DateTimeFormat('en-PH', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
-
-// Decorative barcode, drawn from the application number so each one differs.
-function Barcode({ seed }) {
-  const bars = [...`${seed}${seed}`].map((digit, i) => ((Number(digit) + i) % 3) + 1)
-  return (
-    <div className="paper-barcode" aria-hidden="true">
-      {bars.map((w, i) => (
-        <span key={i} style={{ '--w': `${w}px` }} />
-      ))}
-    </div>
-  )
-}
-
-// The ticket stub. It echoes the answers as they are written, and is the
-// keepsake that tears off once the application is sent.
-function Stub({ number, name, year, department, ...props }) {
-  const blank = 'text-white/30'
-  return (
-    <div className="paper-stub" {...props}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="type-fine text-white/55">AWS Learning Club – Genesis</p>
-          <p className="type-fine text-white/55">Member pass · admit one</p>
-        </div>
-        <Barcode seed={number} />
-      </div>
-
-      <p className={cn('mt-4 truncate text-[clamp(24px,3vw,30px)] leading-tight font-semibold tracking-[-0.03em]', !name && blank)}>
-        {name || 'Your name'}
-      </p>
-
-      <dl className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-4 border-t border-white/10 pt-4">
-        <div className="min-w-0">
-          <dt className="type-fine text-white/45">Year</dt>
-          <dd className={cn('type-caption truncate', !year && blank)}>{year || '—'}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="type-fine text-white/45">Department</dt>
-          <dd className={cn('type-caption truncate', !department && blank)}>{department || '—'}</dd>
-        </div>
-        <div>
-          <dt className="type-fine text-white/45">No.</dt>
-          <dd className="type-caption tabular-nums">{number}</dd>
-        </div>
-      </dl>
-    </div>
-  )
-}
 
 function Stamp({ className }) {
   return (
@@ -87,62 +36,31 @@ function Stamp({ className }) {
 }
 
 // The membership application, filled in on a paper sheet. Answers go to the
-// club's Google Sheet; once saved, the stub tears off as the confirmation.
+// club's Google Sheet; once saved, the sheet is stamped Received.
 export default function JoinForm() {
   const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'failed' | 'limited' | 'stamped' | 'tearing' | 'sent'
-  const [draft, setDraft] = useState({ name: '', year: '', department: '' })
+  const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'failed' | 'limited' | 'stamped' | 'sent'
+  const [draft, setDraft] = useState({ name: '' })
   const sentRef = useRef(null)
-  const stubRef = useRef(null)
-  const receiptRef = useRef(null)
-  // Where the stub was on screen when it came off, so the receipt can take its place.
-  const stubTop = useRef(null)
-  const audio = useRef(null)
   // Sent along with every attempt, so retrying after a lost connection can't
   // add the same application to the sheet twice.
   const [id] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`)
-  const [number] = useState(() => String(Math.floor(Math.random() * 9000) + 1000))
 
   useEffect(() => {
-    if (status === 'stamped') {
-      const timer = setTimeout(() => setStatus('tearing'), STAMP_MS)
-      return () => clearTimeout(timer)
-    }
-    if (status === 'tearing') {
-      playRip(audio.current)
-      const timer = setTimeout(() => {
-        stubTop.current = stubRef.current?.getBoundingClientRect().top ?? null
-        setStatus('sent')
-      }, TEAR_MS)
-      return () => clearTimeout(timer)
-    }
-    return undefined
+    if (status !== 'stamped') return undefined
+    const timer = setTimeout(() => setStatus('sent'), STAMP_MS)
+    return () => clearTimeout(timer)
   }, [status])
 
-  // The sheet is gone once the stub is off, so the page gets shorter. Before
-  // the browser paints, scroll by the difference so the receipt sits where
-  // the torn stub came to rest. When the page is too short to scroll that
-  // far, start the receipt where the stub was and let it glide up into place.
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (status !== 'sent') return
-    const receipt = receiptRef.current
-    if (receipt && stubTop.current != null) {
-      window.scrollBy({ top: receipt.getBoundingClientRect().top - stubTop.current, behavior: 'instant' })
-      const gap = stubTop.current - receipt.getBoundingClientRect().top
-      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      if (Math.abs(gap) > 1 && !still) {
-        receipt.parentElement?.animate([{ translate: `0 ${gap}px` }, { translate: '0 0' }], {
-          duration: 750,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        })
-      }
-    }
+    sentRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
     sentRef.current?.focus({ preventScroll: true })
   }, [status])
 
   const handleSubmit = async event => {
     event.preventDefault()
-    if (status === 'sending' || status === 'stamped' || status === 'tearing') return
+    if (status === 'sending' || status === 'stamped') return
     const form = event.currentTarget
     const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]))
     const found = validate(values)
@@ -154,8 +72,6 @@ export default function JoinForm() {
       return
     }
 
-    // Set up the rip sound now, while this counts as the click that allows it.
-    audio.current ??= createRipAudio()
     setStatus('sending')
     try {
       await submitApplication({ ...values, facebook: facebookUrl(values.facebook), id })
@@ -166,8 +82,8 @@ export default function JoinForm() {
     }
   }
 
-  // Drop a field's error as soon as it is edited, and copy the answers the
-  // stub shows onto it.
+  // Drop a field's error as soon as it is edited, and keep the name for the
+  // signature line.
   const handleChange = event => {
     const { name, value } = event.target
     setErrors(current => (current[name] ? { ...current, [name]: undefined } : current))
@@ -177,14 +93,9 @@ export default function JoinForm() {
   if (status === 'sent') {
     return (
       <div ref={sentRef} tabIndex={-1} role="status" className="mx-auto w-full max-w-[210mm] outline-none">
-        <div className="paper-receipt">
-          <Stub ref={receiptRef} number={number} {...draft} />
-        </div>
         <div className="paper-sent-note">
-          <p className="type-h3 mt-12">Application sent.</p>
-          <p className="type-body mt-3 max-w-[40ch] text-ink/70">
-            Thank you for applying to Genesis. Your stub is number {number}.
-          </p>
+          <p className="type-h3">Application sent.</p>
+          <p className="type-body mt-3 max-w-[40ch] text-ink/70">Thank you for applying to Genesis.</p>
           <TransitionLink to="/" className="btn btn-dark mt-8">
             Back to home <ArrowRight aria-hidden="true" />
           </TransitionLink>
@@ -193,10 +104,10 @@ export default function JoinForm() {
     )
   }
 
-  const busy = status === 'sending' || status === 'stamped' || status === 'tearing'
+  const busy = status === 'sending' || status === 'stamped'
 
   return (
-    <div className={cn('paper', status === 'tearing' && 'is-tearing')}>
+    <div className="paper">
       <form noValidate onSubmit={handleSubmit} onChange={handleChange} className="paper-sheet">
         <span aria-hidden="true" className="paper-hole top-[26%]" />
         <span aria-hidden="true" className="paper-hole top-[60%]" />
@@ -266,7 +177,7 @@ export default function JoinForm() {
             {status === 'sending' ? 'Submitting…' : 'Submit application'}
             <ArrowRight aria-hidden="true" />
           </button>
-          {(status === 'stamped' || status === 'tearing') && <Stamp className="right-[6%] -top-6 sm:right-[30%]" />}
+          {status === 'stamped' && <Stamp className="right-[6%] -top-6 sm:right-[30%]" />}
         </div>
 
         <div role="alert">
@@ -287,10 +198,6 @@ export default function JoinForm() {
           <span className="shrink-0">Page 1 of 1</span>
         </p>
       </form>
-
-      {/* The tear-off slip at the foot of the page. */}
-      <div className="paper-perf" aria-hidden="true" />
-      <Stub ref={stubRef} number={number} {...draft} aria-hidden="true" />
     </div>
   )
 }
