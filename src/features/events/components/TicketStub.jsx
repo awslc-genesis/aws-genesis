@@ -7,7 +7,7 @@ import { statusOf } from '../eventUtils'
 // The big date: "15" with "Jan 2027", "15–16" for multi-day events in one
 // month, or "TBA" while the date isn't set.
 const MONTH_YEAR = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' })
-function stubDate(event) {
+export function stubDate(event) {
   if (!event.date) return { day: 'TBA', month: 'Date' }
   const [y, m, d] = event.date.split('-').map(Number)
   const month = MONTH_YEAR.format(new Date(Date.UTC(y, m - 1, d)))

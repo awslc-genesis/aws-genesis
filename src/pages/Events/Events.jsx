@@ -4,7 +4,7 @@ import { Check, ChevronDown, X } from 'lucide-react'
 
 import PageLayout from '@/components/layout/PageLayout'
 import SplitWords from '@/components/common/SplitWords'
-import { EVENTS, EventListCard, pastEvents, upcomingEvents } from '@/features/events'
+import { EVENTS, EventListRow, FeaturedEventBanner, pastEvents, upcomingEvents } from '@/features/events'
 import useReveal from '@/hooks/useReveal'
 
 const ALL = 'All'
@@ -127,13 +127,13 @@ export default function Events() {
           {featured ? (
             <>
               <div data-reveal className="mx-auto mt-8 max-w-7xl sm:mt-10">
-                <EventListCard event={featured} large />
+                <FeaturedEventBanner event={featured} />
               </div>
               {later.length > 0 && (
-                <ul className="mx-auto mt-16 grid max-w-7xl gap-x-10 gap-y-16 sm:mt-24 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="mx-auto mt-16 max-w-7xl divide-y divide-ink/10 border-y border-ink/10 sm:mt-24">
                   {later.map(event => (
                     <li key={event.slug} data-reveal>
-                      <EventListCard event={event} />
+                      <EventListRow event={event} />
                     </li>
                   ))}
                 </ul>
@@ -155,10 +155,10 @@ export default function Events() {
               </h2>
               <p className="type-label text-ink/45 tabular-nums">{String(past.length).padStart(2, '0')}</p>
             </div>
-            <ul className="mt-8 grid gap-x-10 gap-y-16 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mx-auto mt-8 max-w-7xl divide-y divide-ink/10 border-y border-ink/10 sm:mt-10">
               {past.map(event => (
                 <li key={event.slug} data-reveal>
-                  <EventListCard event={event} />
+                  <EventListRow event={event} />
                 </li>
               ))}
             </ul>

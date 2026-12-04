@@ -61,6 +61,7 @@ const TechText = ({
   intro = 'none',
   introDuration = 2,
   guides = false,
+  bleed = 0,
   className = '',
   style
 }) => {
@@ -96,7 +97,8 @@ const TechText = ({
       clickKick,
       intro,
       introDuration,
-      guides
+      guides,
+      bleed
     };
     wakeRef.current();
   });
@@ -113,6 +115,9 @@ const TechText = ({
     let width = 1;
     let height = 1;
     let dpr = 1;
+    // Extra canvas around the box, in CSS px, so dragged or kicked letters
+    // can leave it without being cut off. Drawing stays in box coordinates.
+    let pad = 0;
     let raf = 0;
     let last = performance.now();
     let visible = false;
@@ -359,10 +364,11 @@ const TechText = ({
       ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
       ctx.globalCompositeOperation = 'source-over';
 
-      const x0 = Math.max(0, Math.floor(cx - radius));
-      const y0 = Math.max(0, Math.floor(cy - radius));
-      const x1 = Math.min(canvas.width, Math.ceil(cx + radius));
-      const y1 = Math.min(canvas.height, Math.ceil(cy + radius));
+      const edge = pad * dpr;
+      const x0 = Math.max(-edge, Math.floor(cx - radius));
+      const y0 = Math.max(-edge, Math.floor(cy - radius));
+      const x1 = Math.min(canvas.width - edge, Math.ceil(cx + radius));
+      const y1 = Math.min(canvas.height - edge, Math.ceil(cy + radius));
       if (x1 <= x0 || y1 <= y0) return;
       const w = x1 - x0;
       const h = y1 - y0;
@@ -453,7 +459,7 @@ const TechText = ({
       const y1 = crisp(frame.y1);
       const x2 = crisp(frame.x2);
       const y2 = crisp(frame.y2);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
       ctx.fillStyle = accent;
       ctx.strokeStyle = accent;
       ctx.lineWidth = 1;
@@ -514,7 +520,7 @@ const TechText = ({
       const x1 = Math.round(view.left - pad);
       const x2 = Math.round(view.right + pad);
       const room = width - x2 > x1;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, pad * dpr, pad * dpr);
       ctx.strokeStyle = accent;
       ctx.fillStyle = accent;
       ctx.lineWidth = 1;
@@ -540,7 +546,7 @@ const TechText = ({
         }
       });
       ctx.textAlign = 'left';
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, pad * dpr, pad * dpr);
       ctx.globalAlpha = 1;
     };
 
@@ -816,6 +822,7 @@ const TechText = ({
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(1, 0, 0, 1, pad * dpr, pad * dpr);
       for (const glyph of glyphs) {
         const moved = Math.hypot(glyph.offset.x, glyph.offset.y);
         if (moved > 1) {
@@ -881,8 +888,12 @@ const TechText = ({
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      pad = Math.max(0, settingsRef.current?.bleed || 0);
+      canvas.style.inset = `${-pad}px`;
+      canvas.style.width = `${width + pad * 2}px`;
+      canvas.style.height = `${height + pad * 2}px`;
+      canvas.width = Math.round((width + pad * 2) * dpr);
+      canvas.height = Math.round((height + pad * 2) * dpr);
       layoutKey = '';
       wake();
     };

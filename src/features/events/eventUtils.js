@@ -8,7 +8,7 @@ const eventPhotos = import.meta.glob('/src/assets/images/events/*.{avif,jpeg,jpg
 
 // Today's date in the Philippines as 'YYYY-MM-DD', so an event is "past" from
 // the day after it ends there, wherever the visitor is.
-export function today() {
+function today() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date())
 }
 

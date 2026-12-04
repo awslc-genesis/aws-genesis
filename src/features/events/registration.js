@@ -4,7 +4,7 @@
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_LENGTH = { textarea: 2000, default: 200 }
 
-export const isShown = (field, values) => !field.showIf || field.showIf(values)
+const isShown = (field, values) => !field.showIf || field.showIf(values)
 
 export const visibleFields = (step, values) => step.fields.filter(field => isShown(field, values))
 
@@ -75,7 +75,7 @@ export function toRows(form, values) {
 }
 
 // The registrant's email: the first email question, or member 1's.
-export function contactEmail(form, values) {
+function contactEmail(form, values) {
   for (const step of form) {
     for (const field of step.fields) {
       if (field.type === 'email' && values[field.name]) return values[field.name].trim()

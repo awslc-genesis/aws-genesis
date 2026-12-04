@@ -10,7 +10,7 @@ import TransitionLink from '@/components/common/TransitionLink'
 import { cn } from '@/utils/cn'
 
 import { formatDates, latestEvents, photoOf } from '../eventUtils'
-import { EventBadge } from './EventListCard'
+import EventBadge from './EventBadge'
 import TicketStub from './TicketStub'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)

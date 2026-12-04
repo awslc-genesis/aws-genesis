@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, User } from 'lucide-react'
 
-import '@/features/join/components/PaperForm.css'
+import { CHOICE_CLASS, INPUT_CLASS } from '@/components/common/FormFields'
 import { cn } from '@/utils/cn'
 
 import {
@@ -12,11 +12,6 @@ import {
   validateStep,
   visibleFields,
 } from '../registration'
-
-// 16px text on purpose: iOS zooms the page when a smaller field is focused.
-// Same underlined line as the Join and Contact sheets.
-const LINE =
-  'mt-0.5 block w-full rounded-none border-0 border-b border-ink/20 bg-transparent px-0 py-1.5 text-base paper-ink caret-[#1f2d5c] outline-none transition-colors placeholder:text-ink/35 hover:border-ink/50 focus:border-ink aria-invalid:border-red-700'
 
 const optionValue = option => option.value ?? option
 
@@ -81,7 +76,7 @@ function Question({ field, name, value, onValue, error, values, formId }) {
         {hint}
         <div
           className={cn(
-            cards ? 'mt-3 grid grid-cols-2 gap-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]' : '-mx-3 mt-1 flex flex-wrap gap-x-1',
+            cards ? 'mt-3 grid grid-cols-2 gap-2 lg:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]' : 'mt-2 flex flex-wrap gap-2',
           )}
         >
           {field.options.map(option => {
@@ -99,22 +94,9 @@ function Question({ field, name, value, onValue, error, values, formId }) {
             )
             if (!cards) {
               return (
-                <label
-                  key={optValue}
-                  className="paper-choice relative inline-flex min-h-10 cursor-pointer items-center rounded-full px-3 type-small text-ink/60 transition-colors hover:text-ink has-checked:font-medium has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
-                >
+                <label key={optValue} className={CHOICE_CLASS}>
                   {radio}
                   {optValue}
-                  <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-                    <path
-                      d="M55 4C82 3 97 10 96 21C95 33 72 38 47 37C21 36 3 30 4 19C5 9 27 3 61 6"
-                      pathLength="1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
                 </label>
               )
             }
@@ -187,7 +169,7 @@ function Question({ field, name, value, onValue, error, values, formId }) {
         maxLength={Tag === 'textarea' ? 2000 : 200}
         aria-invalid={Boolean(error)}
         aria-describedby={described}
-        className={cn(LINE, Tag === 'textarea' && 'paper-lined mt-1 border-b-0 py-0')}
+        className={cn(INPUT_CLASS, Tag === 'textarea' && 'resize-y')}
       />
       {hint}
       <ErrorLine id={errorId} message={error} />
@@ -279,8 +261,8 @@ export default function RegistrationForm({ event }) {
 
   if (status === 'sent') {
     return (
-      <div ref={sheet} className="paper paper-plain max-w-none! scroll-mt-28">
-        <div className="paper-sheet items-start gap-5 py-14">
+      <div ref={sheet} className="scroll-mt-28 border border-ink/10 bg-white">
+        <div className="flex flex-col items-start gap-5 p-8 sm:p-12">
           <span className="flex size-12 items-center justify-center rounded-full bg-ink text-paper">
             <Check className="size-5" strokeWidth={2.5} aria-hidden="true" />
           </span>
@@ -332,9 +314,9 @@ export default function RegistrationForm({ event }) {
         })}
       </ol>
 
-      <div className="paper paper-plain mt-4 max-w-none! after:hidden! lg:rotate-0!">
-        <form noValidate onSubmit={onSubmit} className="paper-sheet px-5! py-5! sm:px-8! sm:py-6!">
-                    <div className="flex items-start justify-between gap-4 border-b border-ink/10 pb-3">
+      <div className="mt-4 border border-ink/10 bg-white">
+        <form noValidate onSubmit={onSubmit} className="relative flex flex-col px-5 py-5 sm:px-8 sm:py-6">
+          <div className="flex items-start justify-between gap-4 border-b border-ink/10 pb-3">
             <div>
               <p className="type-body font-medium">{step.title}</p>
               {(step.intro || step.review) && (
@@ -419,7 +401,7 @@ export default function RegistrationForm({ event }) {
             <input ref={trap} type="text" name="website" tabIndex={-1} autoComplete="off" />
           </div>
 
-          <div className="mt-auto flex flex-col-reverse gap-3 border-t border-dashed border-ink/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-auto flex flex-col-reverse gap-3 border-t border-ink/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
             {current > 0 ? (
               <button type="button" onClick={() => goTo(current - 1)} className="btn btn-quiet -ml-3 self-start">
                 <ArrowLeft aria-hidden="true" /> Back

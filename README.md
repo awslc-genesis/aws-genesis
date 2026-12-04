@@ -40,7 +40,7 @@ public/                     static files served as-is (favicon, icons)
 src/
   assets/images/            images imported in code (logo, partner logos)
   components/
-    animations/             React Bits effects (DarkVeil, PixelTrail, ...)
+    animations/             React Bits effects (DitherClouds, TiltedCard, ...)
     common/                 small shared pieces (AwsLogo, SplitWords, TransitionLink)
     layout/                 site chrome (Navbar, Footer, PageLayout, PageTransition, ScrollCursor)
     ui/                     shadcn/ui components
@@ -59,7 +59,7 @@ src/
 Each component lives in its own folder with its CSS beside it and an `index.js`
 that re-exports it, so imports stay short: `import Navbar from '@/components/layout/Navbar'`.
 
-- Import from `src` with the `@/` alias: `import { Button } from '@/components/ui/button'`
+- Import from `src` with the `@/` alias: `import PageLayout from '@/components/layout/PageLayout'`
 - The Join form saves to Google Sheets; set it up with [integrations/google-sheets](integrations/google-sheets/README.md)
 - Add a page: create `src/pages/About/About.jsx` and `src/pages/About/index.js`, then add `<Route path="/about" element={<About />} />` in `src/routes/AppRoutes.jsx`
 - Add a shadcn component: `npx shadcn@latest add card` (it lands in `src/components/ui`)

@@ -135,7 +135,13 @@ export default function Footer({ tone = 'light' }) {
             spring back, and a click kicks them. The box's shape keeps the word
             as wide as the page: TechText shrinks the text to fit 90% of the
             width and 66% of the height, so fontSize is only an upper limit. */}
-        <div data-footer-mask className="mt-8 overflow-hidden sm:mt-12" aria-hidden="true">
+        {/* The mask clips only its bottom edge, so the word still rises out of
+            it while a dragged letter can travel up and out to the sides. */}
+        <div
+          data-footer-mask
+          className="mt-8 [clip-path:inset(-100vh_-100vw_0_-100vw)] sm:mt-12"
+          aria-hidden="true"
+        >
           <div data-footer-mark className="relative aspect-[3.2/1] w-full">
             <TechText
               text="Genesis"
@@ -152,6 +158,7 @@ export default function Footer({ tone = 'light' }) {
               introDuration={2}
               clickKick
               guides={false}
+              bleed={240}
             />
           </div>
         </div>

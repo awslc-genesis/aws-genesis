@@ -1,23 +1,40 @@
-import { useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Check, PenSquare, Send } from 'lucide-react'
 
-import TransitionLink from '@/components/common/TransitionLink'
-import { Choices, Field } from '@/features/join'
+import logo from '@/assets/images/logo.webp'
 import { cn } from '@/utils/cn'
 
-import { JOIN_TOPIC, TOPICS, validate } from '../fields'
+import { LIMITS, validate } from '../fields'
 import { sendMessage } from '../sendMessage'
-import './ContactForm.css'
 
-const TODAY = new Intl.DateTimeFormat('en-PH', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date())
+// One header line of the message: a grey label, then the field, with its
+// error at the end of the line.
+function HeaderRow({ id, label, error, children }) {
+  return (
+    <div className="flex min-h-12 items-center gap-3 border-b border-ink/8 px-4 sm:px-6">
+      <label htmlFor={id} className="type-small w-16 shrink-0 text-ink/45 sm:w-20">
+        {label}
+      </label>
+      <div className="min-w-0 flex-1">{children}</div>
+      {error && (
+        <p id={`${id}-error`} className="type-fine shrink-0 text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
 
-// The contact note, on the same paper as the Join sheet but compact: no stub,
-// only as tall as its fields. Messages are emailed to the club's inbox by
-// api/contact.js.
+// 16px text on purpose: iOS zooms the page when a smaller field is focused.
+const HEADER_INPUT = 'block w-full bg-transparent py-3 text-base text-ink outline-none placeholder:text-ink/30'
+
+// The contact form written like a new email: To is the club, the
+// visitor fills in From, Reply-To, Subject and the body. Messages are emailed
+// to the club's inbox by api/contact.js, with Reply-To set to the visitor.
 export default function ContactForm() {
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'sent' | 'failed' | 'limited'
-  const [topic, setTopic] = useState('')
+  const formRef = useRef(null)
 
   async function onSubmit(event) {
     event.preventDefault()
@@ -36,7 +53,6 @@ export default function ContactForm() {
     try {
       await sendMessage(values)
       form.reset()
-      setTopic('')
       setStatus('sent')
     } catch (error) {
       console.error('Message not sent:', error)
@@ -46,101 +62,109 @@ export default function ContactForm() {
 
   // Drop a field's error as soon as it is edited.
   const onChange = event => {
-    const { name, value } = event.target
+    const { name } = event.target
     setErrors(current => (current[name] ? { ...current, [name]: undefined } : current))
-    if (name === 'topic') setTopic(value)
   }
 
+  const field = name => ({
+    id: `contact-${name}`,
+    name,
+    maxLength: LIMITS[name],
+    'aria-invalid': Boolean(errors[name]),
+    'aria-describedby': errors[name] ? `contact-${name}-error` : undefined,
+  })
+
+  const sent = status === 'sent'
+
   return (
-    <div className="paper paper-plain max-w-[44rem]">
-      <form noValidate onSubmit={onSubmit} onChange={onChange} className="paper-sheet">
-        <span aria-hidden="true" className="paper-hole top-[30%]" />
-        <span aria-hidden="true" className="paper-hole top-[70%]" />
-        <div className="flex items-start justify-between gap-4 border-b border-ink/10 pb-5">
-          <div>
-            <p className="type-h3">Message to Genesis</p>
-            <p className="type-fine mt-1 text-ink/50">Form G-02 · Lines 03 and 05 are optional</p>
-          </div>
-          <p className="type-fine shrink-0 pt-1 text-right text-ink/50 tabular-nums">{TODAY}</p>
-        </div>
-
-        <div className="mt-7 mb-8 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 sm:grid-cols-2">
-          <Field form="contact" n={1} name="name" label="Name" autoComplete="name" maxLength={100} error={errors.name} />
-          <Field
-            form="contact"
-            n={2}
-            name="email"
-            label="Email"
-            type="email"
-            autoComplete="email"
-            maxLength={150}
-            error={errors.email}
-          />
-          <Field
-            form="contact"
-            n={3}
-            name="organization"
-            label="School or organization"
-            autoComplete="organization"
-            maxLength={120}
-            required={false}
-            className="sm:col-span-2"
-          />
-          <Choices
-            form="contact"
-            n={4}
-            name="topic"
-            label="What is it about?"
-            options={TOPICS}
-            error={errors.topic}
-            className="sm:col-span-2"
-          />
-          {/* Picking "Joining Genesis" pins a note pointing to the Join page,
-              which takes applications directly. */}
-          <div aria-live="polite" className="sm:col-span-2 empty:hidden">
-            {topic === JOIN_TOPIC && (
-              <div className="contact-note">
-                <p className="type-small font-medium">Want to become a member?</p>
-                <p className="type-small mt-1 text-ink/70">
-                  We have a dedicated page for that. Fill in the membership sheet and we’ll get back to you.
-                </p>
-                <TransitionLink to="/join" className="btn btn-dark mt-4 h-10 px-4">
-                  Go to Join <ArrowRight aria-hidden="true" />
-                </TransitionLink>
-              </div>
-            )}
-          </div>
-          <Field
-            form="contact"
-            as="textarea"
-            n={5}
-            name="message"
-            label="Tell us more"
-            rows={3}
-            maxLength={2000}
-            required={false}
-            className="sm:col-span-2"
-          />
-        </div>
-
-        {/* Trap for spam bots: people never see or reach this field, and the
-            server drops any message that fills it in. */}
-        <div aria-hidden="true" className="absolute size-px overflow-hidden [clip-path:inset(50%)]">
-          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
-        </div>
-
-        <div className="flex flex-col gap-4 border-t border-dashed border-ink/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p role="status" className={cn('type-small sm:max-w-[34ch]', status === 'failed' || status === 'limited' ? 'text-red-700' : 'text-ink/60')}>
-            {status === 'sent' && 'Message sent. Thank you, we’ll reply to your email soon.'}
-            {status === 'failed' && 'Your message wasn’t sent. Your answers are still here, so please try again.'}
-            {status === 'limited' && 'Too many messages for now. Please wait a few minutes before sending another.'}
-            {(status === 'idle' || status === 'sending') && 'Goes straight to the Genesis inbox.'}
-          </p>
-          <button type="submit" disabled={status === 'sending'} className="btn btn-dark w-full shrink-0 sm:w-auto">
-            {status === 'sending' ? 'Sending…' : 'Send message'} <ArrowRight aria-hidden="true" />
+    <div className="border border-ink/10 bg-white">
+      {sent ? (
+        <div role="status" className="flex min-h-[26rem] flex-col items-center justify-center gap-4 px-6 py-16 text-center animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <span className="flex size-12 items-center justify-center rounded-full bg-ink text-paper">
+            <Check className="size-5" strokeWidth={2.5} aria-hidden="true" />
+          </span>
+          <p className="type-h3">Message sent.</p>
+          <p className="type-body max-w-[36ch] text-ink/65">Thank you. We’ll reply to the email you gave us soon.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setStatus('idle')
+              requestAnimationFrame(() => formRef.current?.querySelector('[name="name"]')?.focus())
+            }}
+            className="btn btn-quiet mt-2"
+          >
+            <PenSquare aria-hidden="true" /> Write another
           </button>
         </div>
-      </form>
+      ) : (
+        <form ref={formRef} noValidate onSubmit={onSubmit} onChange={onChange} className="relative">
+          <div className="flex min-h-12 items-center gap-3 border-b border-ink/8 px-4 sm:px-6">
+            <span className="type-small w-16 shrink-0 text-ink/45 sm:w-20">To:</span>
+            <span className="inline-flex min-w-0 items-center gap-2 rounded-full bg-ink/5 py-1 pr-3 pl-1">
+              <img src={logo} alt="" className="size-6 shrink-0 rounded-full bg-white object-contain" />
+              <span className="type-small truncate">AWS Learning Club – Genesis</span>
+            </span>
+          </div>
+          <HeaderRow id="contact-name" label="From:" error={errors.name}>
+            <input {...field('name')} autoComplete="name" placeholder="Your name" className={HEADER_INPUT} />
+          </HeaderRow>
+          <HeaderRow id="contact-email" label="Reply-To:" error={errors.email}>
+            <input
+              {...field('email')}
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="you@example.com"
+              className={HEADER_INPUT}
+            />
+          </HeaderRow>
+          <HeaderRow id="contact-subject" label="Subject:" error={errors.subject}>
+            <input {...field('subject')} placeholder="Partnership, talk, workshop…" className={cn(HEADER_INPUT, 'font-medium')} />
+          </HeaderRow>
+
+          <label htmlFor="contact-message" className="sr-only">
+            Message
+          </label>
+          <textarea
+            {...field('message')}
+            rows={10}
+            placeholder={'Hi Genesis,\n\n'}
+            className="block min-h-[18rem] w-full resize-y bg-transparent px-4 py-5 text-base leading-relaxed text-ink outline-none placeholder:text-ink/30 sm:px-6"
+          />
+
+          {/* Trap for spam bots: people never see or reach this field, and the
+              server drops any message that fills it in. */}
+          <div aria-hidden="true" className="absolute size-px overflow-hidden [clip-path:inset(50%)]">
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-ink/8 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p
+              role="alert"
+              id={errors.message ? 'contact-message-error' : undefined}
+              className={cn(
+                'type-small',
+                errors.message || status === 'failed' || status === 'limited' ? 'text-red-700' : 'text-ink/45',
+              )}
+            >
+              {status === 'failed'
+                ? 'Your message wasn’t sent. It’s still here, so please try again.'
+                : status === 'limited'
+                  ? 'Too many messages for now. Please wait a few minutes before sending another.'
+                  : errors.message || 'Goes straight to the Genesis inbox. We reply to your Reply-To address.'}
+            </p>
+            <button
+              type="submit"
+              disabled={status === 'sending'}
+              className="btn btn-dark h-10 w-full shrink-0 px-5 sm:w-auto"
+            >
+              <Send aria-hidden="true" />
+              {status === 'sending' ? 'Sending…' : 'Send'}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   )
 }

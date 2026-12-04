@@ -80,8 +80,6 @@ const LIST = [
   },
 ]
 
-export const EVENT_TYPES = ['Hackathon', 'Webinar', 'Seminar']
-
 // The form each type uses when registration is true.
 function formFor(event) {
   if (event.form) return event.form

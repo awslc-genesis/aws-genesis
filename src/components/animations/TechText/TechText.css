@@ -7,7 +7,11 @@
 }
 
 .tech-text-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
+  /* The canvas can bleed past the box; only the box itself takes the pointer. */
+  pointer-events: none;
   width: 100%;
   height: 100%;
 }

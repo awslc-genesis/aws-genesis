@@ -14,8 +14,8 @@ import { onPageReveal } from '@/utils/pageReveal'
 
 gsap.registerPlugin(useGSAP)
 
-// Contact page: a cloud hero with one big line, then a "Get in touch" sheet
-// of underlined fields with large answers, on cream.
+// Contact page: a cloud hero with one big line, then a "Get in touch" section
+// with the message written like a new email in a mail app.
 export default function Contact() {
   const root = useRef(null)
   useReveal(root)

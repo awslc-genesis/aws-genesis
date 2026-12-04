@@ -1,11 +1,10 @@
 // Vercel function: emails a Contact page message to the club's inbox through
 // Resend (https://resend.com). Setup is in .env.example. The visitor's address
 // is set as Reply-To, so answering the email answers them.
-import { TOPICS, validate } from '../src/features/contact/fields.js'
+import { LIMITS, validate } from '../src/features/contact/fields.js'
 import { clientIp, hit } from './_rateLimit.js'
 
 const RESEND_URL = 'https://api.resend.com/emails'
-const LIMITS = { name: 100, email: 150, organization: 120, topic: 60, message: 2000 }
 const MINUTE = 60_000
 // Messages allowed from one visitor's address, from one email address, and in
 // total, before the form asks people to wait.
@@ -42,7 +41,7 @@ export async function POST(request) {
   const values = {}
   for (const [key, max] of Object.entries(LIMITS)) values[key] = String(input[key] ?? '').trim().slice(0, max)
   const errors = validate(values)
-  if (Object.keys(errors).length || !TOPICS.includes(values.topic)) {
+  if (Object.keys(errors).length) {
     return json({ ok: false, error: 'invalid', fields: Object.keys(errors) }, 400)
   }
 
@@ -52,16 +51,11 @@ export async function POST(request) {
   if (allWait) return tooMany(allWait)
 
   const text = [
-    values.message || '(No message)',
+    values.message,
     '',
     '—',
-    `Name: ${values.name}`,
-    `Email: ${values.email}`,
-    values.organization ? `School or organization: ${values.organization}` : null,
-    `Topic: ${values.topic}`,
-  ]
-    .filter(line => line !== null)
-    .join('\n')
+    `From: ${values.name} <${values.email}>`,
+  ].join('\n')
 
   const response = await fetch(RESEND_URL, {
     method: 'POST',
@@ -70,7 +64,7 @@ export async function POST(request) {
       from: CONTACT_FROM_EMAIL || 'Genesis Contact <onboarding@resend.dev>',
       to: CONTACT_TO_EMAIL.split(',').map(address => address.trim()),
       reply_to: values.email,
-      subject: `[Contact] ${values.topic} — ${values.name}`,
+      subject: `[Contact] ${values.subject}`,
       text,
     }),
     signal: AbortSignal.timeout(15_000),
