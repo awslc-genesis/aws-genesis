@@ -336,6 +336,33 @@
     background-color: var(--color-sand);
   }
 
+  /* The list item handles the scroll reveal. Only the paper print tilts. */
+  .lead-previews > li {
+    --print-angle: -2deg;
+  }
+
+  .lead-previews > li:nth-child(even) {
+    --print-angle: 2deg;
+  }
+
+  .lead-previews > li:nth-child(3n) {
+    --print-angle: -1deg;
+  }
+
+  .lead-print {
+    rotate: var(--print-angle);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lead-print {
+      transition: rotate 450ms var(--ease-out);
+    }
+
+    .lead-print:is(:hover, :focus-visible) {
+      rotate: 0deg;
+    }
+  }
+
   .team-portrait img {
     filter: grayscale(1);
     mix-blend-mode: multiply;
