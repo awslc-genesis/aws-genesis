@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ArrowRight, Check } from 'lucide-react'
 
 import { Choices, Field } from '@/components/common/FormFields'
 import TransitionLink from '@/components/common/TransitionLink'
 
-import { DEPARTMENTS, facebookUrl, validate, YEARS } from '../fields'
+import { DEPARTMENTS, MEMBERSHIP, OPEN_TEAMS, facebookUrl, validate, YEARS } from '../fields'
 import { submitApplication } from '../submitApplication'
 
 // The membership application. Answers go to the club's Google Sheet.
 export default function JoinForm() {
+  const [search] = useSearchParams()
+  const requested = OPEN_TEAMS.find(team => team.slug === search.get('department'))
   const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'failed' | 'limited' | 'sent'
+  const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'failed' | 'limited' | 'closed' | 'sent'
   const sentRef = useRef(null)
   // Sent along with every attempt, so retrying after a lost connection can't
   // add the same application to the sheet twice.
@@ -24,7 +27,7 @@ export default function JoinForm() {
 
   const handleSubmit = async event => {
     event.preventDefault()
-    if (status === 'sending') return
+    if (status === 'sending' || status === 'closed') return
     const form = event.currentTarget
     const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]))
     const found = validate(values)
@@ -41,6 +44,10 @@ export default function JoinForm() {
       await submitApplication({ ...values, facebook: facebookUrl(values.facebook), id })
       setStatus('sent')
     } catch (error) {
+      if (error.message === 'closed') {
+        setStatus('closed')
+        return
+      }
       console.error('Application not sent:', error)
       setStatus(error.message === 'rate_limited' ? 'limited' : 'failed')
     }
@@ -49,6 +56,7 @@ export default function JoinForm() {
   // Drop a field's error as soon as it is edited.
   const handleChange = event => {
     const { name } = event.target
+    if (name === 'department' && status === 'closed') setStatus('idle')
     setErrors(current => (current[name] ? { ...current, [name]: undefined } : current))
   }
 
@@ -90,14 +98,20 @@ export default function JoinForm() {
           placeholder="facebook.com/yourname"
           error={errors.facebook}
         />
-        <Choices
-          form="join"
-          name="department"
-          label="Department you want to join"
-          options={DEPARTMENTS}
-          error={errors.department}
-          className="sm:col-span-2"
-        />
+        {OPEN_TEAMS.length ? (
+          <Choices
+            key={requested?.slug ?? 'membership'}
+            form="join"
+            name="department"
+            label="Department you want to join"
+            options={DEPARTMENTS}
+            defaultValue={requested?.application}
+            error={errors.department}
+            className="sm:col-span-2"
+          />
+        ) : (
+          <input type="hidden" name="department" value={MEMBERSHIP} />
+        )}
         <Field
           form="join"
           as="textarea"
@@ -119,10 +133,13 @@ export default function JoinForm() {
       <div className="mt-8 flex flex-col gap-4 border-t border-ink/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p role="alert" className="type-small text-red-700 sm:max-w-[36ch]">
           {status === 'failed' && "Your application wasn't sent. Your answers are still here, so please try again."}
+          {status === 'closed' && (OPEN_TEAMS.length
+            ? `Applications for this department have closed. Choose another option or “${MEMBERSHIP}” to join as a member.`
+            : 'Membership applications have closed.')}
           {status === 'limited' &&
             "We've received several applications from this email recently. Please try again in a few hours."}
         </p>
-        <button type="submit" disabled={status === 'sending'} className="btn btn-dark w-full shrink-0 sm:w-auto">
+        <button type="submit" disabled={status === 'sending' || status === 'closed'} className="btn btn-dark w-full shrink-0 sm:w-auto">
           {status === 'sending' ? 'Submitting…' : 'Submit application'}
           <ArrowRight aria-hidden="true" />
         </button>

@@ -21,7 +21,7 @@ const TransitionLink = forwardRef(function TransitionLink({ to, onClick, ...prop
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         if (props.target && props.target !== '_self') return
         event.preventDefault()
-        go(typeof to === 'string' ? to : to.pathname)
+        go(to)
       }}
     />
   )

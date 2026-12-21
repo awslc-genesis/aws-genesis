@@ -31,7 +31,7 @@ function TypeFilter({ types, counts, value, onChange }) {
         <DropdownMenu.Content
           align="start"
           sideOffset={6}
-          className="z-50 min-w-[var(--radix-dropdown-menu-trigger-width)] border border-ink/15 bg-paper p-1 text-ink shadow-[0_12px_32px_-12px_rgb(0_0_0/0.25)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
+          className="z-50 min-w-[var(--radix-dropdown-menu-trigger-width)] border border-ink/15 bg-paper p-1 text-ink shadow-menu data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
         >
           <DropdownMenu.Label className="type-label px-3 pt-2 pb-1.5 text-ink/45">Event type</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={value} onValueChange={onChange}>
@@ -77,28 +77,29 @@ export default function Events() {
 
   return (
     <PageLayout title="Events">
-      <div ref={root} className="px-4 pt-16 pb-24 sm:px-10 sm:pt-24 sm:pb-36 lg:px-16">
+      <div ref={root} className="page-gutters pt-16 pb-24 sm:pt-24 sm:pb-36">
         <header className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
           <div>
-            <p className="type-label text-ink/55">Hackathons · Webinars · Seminars · Workshops</p>
+            <p className="type-label text-ink/55">{types.slice(1).join(' · ')}</p>
             <h2 className="type-display mt-4 max-w-[14ch]">
               <SplitWords text="Learn it, build it," />{' '}
               <SplitWords
                 text="ship it."
+                className="inline-block whitespace-nowrap"
                 wordClassName="text-genesis-gradient type-accent pb-[0.15em]"
                 maskClassName="-mb-[0.15em]"
               />
             </h2>
           </div>
           <p className="type-lede max-w-[40ch] text-ink/70 lg:pb-3">
-            Everything Genesis runs, in one place. Register for what’s next, or look back at what we’ve built together.
+            Explore upcoming Genesis events, from your first cloud project to design workshops and career talks.
           </p>
         </header>
 
         {types.length > 2 && (
           <div className="mt-12 flex flex-wrap items-center justify-between gap-4 sm:mt-16">
             <div className="flex items-center gap-3">
-              <span className="type-label text-ink/55">Filter</span>
+              <span className="type-label hidden text-ink/55 sm:inline">Filter</span>
               <TypeFilter types={types} counts={counts} value={type} onChange={setType} />
               {type !== ALL && (
                 <button

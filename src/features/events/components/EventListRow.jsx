@@ -3,9 +3,8 @@ import { ArrowUpRight } from 'lucide-react'
 import TransitionLink from '@/components/common/TransitionLink'
 import { cn } from '@/utils/cn'
 
-import { statusOf } from '../eventUtils'
+import { statusOf, stubDate } from '../eventUtils'
 import EventBadge from './EventBadge'
-import { stubDate } from './TicketStub'
 
 // One event as a row in a list on the Events page: the big date, the title and
 // summary, the type and place, the status badge and an arrow. Rows sit in a
@@ -18,14 +17,14 @@ export default function EventListRow({ event }) {
   return (
     <TransitionLink
       to={`/events/${event.slug}`}
-      className="group grid grid-cols-[4.5rem_1fr_auto] items-start gap-x-5 gap-y-3 py-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink sm:grid-cols-[6rem_1fr_auto] sm:gap-x-8 lg:grid-cols-[7rem_minmax(0,1fr)_16rem_auto] lg:items-center lg:py-8"
+      className="group grid grid-cols-[4rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 py-7 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink sm:grid-cols-[6rem_1fr_auto] sm:gap-x-8 lg:grid-cols-[7rem_minmax(0,1fr)_16rem_auto] lg:items-center lg:py-8"
     >
       {/* Gradient text only paints inside its own box, so it gets a taller
           line and a little side padding to fit the whole glyphs. */}
       <span className="flex flex-col">
         <span
           className={cn(
-            'w-fit px-[0.06em] text-[32px] leading-[1.15] font-bold tracking-[-0.04em] sm:text-[40px]',
+            'event-date event-date-row w-fit',
             past ? 'text-ink/35' : 'text-genesis-gradient',
           )}
         >
@@ -35,12 +34,12 @@ export default function EventListRow({ event }) {
       </span>
 
       <span className="min-w-0">
-        <span className="type-h3 block transition-colors group-hover:text-[#f68a2c]">{event.title}</span>
+        <span className="type-h3 block [overflow-wrap:anywhere] transition-colors group-hover:text-ember">{event.title}</span>
         <span className="type-body mt-1.5 block max-w-[52ch] text-ink/60">{event.summary}</span>
         <span className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 lg:hidden">
           <EventBadge event={event} />
           <span className="type-small text-ink/60">
-            {event.type} · {event.place}
+            {[event.type, event.place].filter(Boolean).join(' · ')}
           </span>
         </span>
       </span>
@@ -48,13 +47,13 @@ export default function EventListRow({ event }) {
       <span className="hidden flex-col items-start gap-2 lg:flex">
         <EventBadge event={event} />
         <span className="type-small text-ink/60">
-          {event.type} · {event.place}
+          {[event.type, event.place].filter(Boolean).join(' · ')}
         </span>
       </span>
 
       <ArrowUpRight
         aria-hidden="true"
-        className="mt-2 size-5 shrink-0 text-ink/40 transition-[color,rotate] duration-300 group-hover:rotate-45 group-hover:text-[#f68a2c] lg:mt-0"
+        className="mt-2 size-5 shrink-0 text-ink/40 transition-[color,rotate] duration-300 group-hover:rotate-45 group-hover:text-ember lg:mt-0"
       />
     </TransitionLink>
   )

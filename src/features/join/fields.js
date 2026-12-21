@@ -1,9 +1,13 @@
+import { departments } from '../team/data/departments.js'
+
 // What the application form asks for, and what counts as a valid answer. The
 // Google Sheets script (integrations/google-sheets/Code.gs) repeats these
 // choices, so change both together.
 export const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
 
-export const DEPARTMENTS = ['Operations', 'Finance', 'Tech Team', 'Creatives', 'N/A (Member only)']
+export const MEMBERSHIP = 'N/A (Member only)'
+export const OPEN_TEAMS = departments.filter(team => team.application && team.recruiting)
+export const DEPARTMENTS = [MEMBERSHIP, ...OPEN_TEAMS.map(team => team.application)]
 
 const FACEBOOK_HOST = /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i
 
@@ -12,7 +16,7 @@ const FACEBOOK_HOST = /(^|\.)(facebook\.com|fb\.com|fb\.me)$/i
 export function facebookUrl(value) {
   try {
     const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`)
-    return FACEBOOK_HOST.test(url.hostname) && url.pathname.length > 1 ? url.href : null
+    return !url.username && !url.password && !url.port && FACEBOOK_HOST.test(url.hostname) && url.pathname.length > 1 ? url.href : null
   } catch {
     return null
   }

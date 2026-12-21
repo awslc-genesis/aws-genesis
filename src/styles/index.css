@@ -9,19 +9,26 @@
 @custom-variant pinned (@media (min-width: 1024px) and (pointer: fine));
 @custom-variant free (@media (max-width: 1023px), (pointer: coarse));
 
-@theme {
+@theme static {
   /* One family, Inter Tight (KDKZ type system). Emphasis comes from size,
      colour (the Genesis gradient) and weight, never a second font. */
   --font-sans: "Inter Tight", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --color-ink: #0e0c11;
   --color-paper: #f6f3ee;
+  --color-ember: #f68a2c;
+  --color-genesis: #f07a22;
+  --color-sand: #e9e4dc;
+  --color-aws-ink: #232f3e;
+  --color-aws-smile: #ff9900;
   --color-gold: #e2b25c;
+  --shadow-menu: 0 12px 32px -12px rgb(0 0 0 / 0.25);
+  --radius-check: 3px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1);
   --background-image-genesis: radial-gradient(
     ellipse 60% 90% at 62% 55%,
     #ffb24f 0%,
-    #f68a2c 40%,
+    var(--color-ember) 40%,
     #e8691b 75%,
     #d95a14 100%
   );
@@ -30,9 +37,15 @@
 /* Type sizes (KDKZ scale). Fluid sizes only ever grow with the screen.
    Change a size here and nowhere else. */
 :root {
+  --cloud-shadow: #2b110a;
+  --cloud-mid: #4a1a08;
+  --cloud-warm: #b8480f;
+  --cloud-light: #ffb056;
+  --cloud-fallback: var(--color-paper);
   --fs-display: clamp(32px, max(6.1vw, min(9.3vw, 32px + 2vw)), 76px); /* hero h1, page headline */
   --fs-headline: clamp(32px, 5vw, 60px); /* section openers */
   --fs-statement: clamp(26px, 3.2vw, 46px); /* long editorial statements */
+  --fs-menu: clamp(2rem, min(9svh, 15vw), 6.5rem);
   --fs-card: 24px; /* item and card titles */
   --fs-lede: clamp(17px, 1.6vw, 19px);
   --fs-item: 17px;
@@ -106,6 +119,13 @@
   font-weight: 700;
   letter-spacing: -0.04em;
   text-wrap: balance;
+}
+
+@utility type-menu {
+  font-size: var(--fs-menu);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.04em;
 }
 
 /* Large page headline: "It's Always Day One" in About. */
@@ -268,6 +288,131 @@
   }
 }
 
+/* The service wheel and both footer palettes share these values with the
+   canvas effects. Keep the cloud stops in hex, from shadow to highlight. */
+:root {
+  --wheel-muted: #a39d97;
+  --footer-light-mark: #e0dad1;
+  --footer-light-shadow: #d8cfc2;
+  --footer-light-mid: #e3dcd2;
+  --footer-light-warm: #f0ebe4;
+  --footer-light-highlight: #fcfbf9;
+  --footer-dark-mark: #141217;
+  --footer-dark-shadow: #141016;
+  --footer-dark-mid: #1d1519;
+  --footer-dark-warm: #3a1d14;
+  --footer-dark-highlight: #6e3214;
+  --home-section-gap: 20svh;
+  --home-glow-height: 160svh;
+}
+
+@layer components {
+  .home-wheel-mask {
+    mask-image: linear-gradient(to bottom, transparent, var(--color-ink) 18%);
+  }
+
+  /* The glow overlaps the paper panel by 4rem to prevent a visible seam. */
+  .home-panel-glow {
+    top: calc(-1 * var(--home-glow-height));
+    height: calc(var(--home-glow-height) + 4rem);
+  }
+
+  /* Clip the bottom of the wordmark while leaving room to drag letters up. */
+  .footer-wordmark-mask {
+    clip-path: inset(-100svh -100vw 0 -100vw);
+  }
+}
+
+@layer components {
+  .paper-panel {
+    @apply relative z-10 rounded-b-[2.5rem] bg-paper text-ink sm:rounded-b-[4rem];
+  }
+
+  .page-gutters {
+    @apply px-4 sm:px-10 lg:px-16;
+  }
+
+  .team-portrait {
+    background-color: var(--color-sand);
+  }
+
+  .team-portrait img {
+    filter: grayscale(1);
+    mix-blend-mode: multiply;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .team-portrait img {
+      transition: filter 700ms var(--ease-out), transform 700ms var(--ease-out);
+    }
+  }
+
+  :is([data-reveal], [data-team-intro], [data-sponsor], [data-member-cta]):focus-within {
+    opacity: 1 !important;
+  }
+
+  .team-portrait:hover img,
+  a:is(:hover, :focus-visible) .team-portrait img {
+    filter: none;
+    mix-blend-mode: normal;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a:is(:hover, :focus-visible) .team-portrait img {
+      transform: scale(1.03);
+    }
+  }
+
+  .option-wheel-item {
+    font-size: var(--ow-font-size);
+    color: color-mix(in srgb, var(--ow-active-color) calc(var(--ow-p, 0) * 100%), var(--ow-text-color));
+  }
+
+  .page-curtain {
+    clip-path: inset(100% 0 0);
+  }
+
+  .ember-glow {
+    background: radial-gradient(ellipse 100% 70% at 50% 120%, #f97316, rgb(110 36 6 / 0.55) 45%, transparent 75%);
+  }
+
+  .cloud-paper-fade {
+    background: linear-gradient(to bottom, transparent, rgb(246 243 238 / 0.14) 30%,
+      rgb(246 243 238 / 0.5) 58%, rgb(246 243 238 / 0.86) 82%, var(--color-paper));
+  }
+
+  .event-date {
+    padding-inline: 0.06em;
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+
+  @media (width >= 40rem) {
+    .event-date-row {
+      font-size: 2.5rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .event-date-side {
+      font-size: 3.5rem;
+      margin-left: -0.06em;
+    }
+  }
+
+  .event-artwork {
+    display: block;
+    background-color: var(--color-ink);
+    background-image: radial-gradient(ellipse at center, color-mix(in srgb, var(--color-genesis) 18%, transparent), transparent 70%);
+  }
+
+  .event-ticket-art {
+    padding-block: 5% 13%;
+  }
+}
+
 /* Square buttons. Every button has square corners, 15px / 500, and presses
    in to 0.97. One dark button per view; a quiet one beside it. */
 @layer components {
@@ -335,7 +480,7 @@
    text. Right padding on the element keeps the italic overhang inside the
    painted area. */
 .text-genesis-gradient {
-  color: #f07a22; /* fallback when background-clip: text is unsupported */
+  color: var(--color-genesis); /* fallback when background-clip: text is unsupported */
   background-image: var(--background-image-genesis);
   -webkit-background-clip: text;
   background-clip: text;
@@ -349,6 +494,10 @@
 
 /* Partner logo marquee: the track holds two identical rows and slides left by
    one row's width, then repeats. Edges fade out so logos enter and leave softly. */
+.partner-logo {
+  height: calc(var(--logo-scale, 1) * 100%);
+}
+
 .partners-marquee {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
@@ -369,9 +518,35 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .partners-marquee-track {
-    animation-play-state: paused;
+  /* Skip CSS motion as well as the JS entrances and scroll effects. */
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    animation: none !important;
   }
+  .partners-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .partners-marquee-track {
+    width: auto;
+  }
+  .partners-marquee-track > ul {
+    @apply grid w-full grid-cols-2 justify-items-center gap-x-6 gap-y-8 px-4 sm:grid-cols-3 sm:px-10 lg:grid-cols-4 lg:px-16 xl:grid-cols-6;
+  }
+  .partners-marquee-track li {
+    @apply w-full min-w-0 justify-center;
+  }
+  .partner-logo {
+    object-fit: contain;
+  }
+  .partners-marquee-track > [aria-hidden] {
+    display: none;
+  }
+}
+
+/* A swipe starting on a ticket must reach the native event scroller. */
+.tilted-card.event-tilt {
+  touch-action: auto;
 }
 
 /* Event cards (React Bits TiltedCard): photos stay black and white until the
@@ -421,4 +596,6 @@
 /* Square corners on the event cards' hover label, to match the cards. */
 .event-tilt .tilted-card__caption {
   border-radius: 0;
+  max-width: 32ch;
+  white-space: normal;
 }

@@ -26,7 +26,6 @@ export default function Navbar({ tone = 'light' }) {
   // then the links rise into place. Closing plays the same timeline backwards.
   useGSAP(
     () => {
-      const reduce = prefersReducedMotion()
       timeline.current = gsap
         // Once fully open, move focus into the menu for keyboard users only;
         // a mouse user would otherwise see the first link stuck highlighted.
@@ -38,12 +37,12 @@ export default function Navbar({ tone = 'light' }) {
         .fromTo(
           '[data-menu]',
           { clipPath: 'inset(0% 0% 100% 0%)' },
-          { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0 : 0.9, ease: 'expo.inOut' },
+          { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, ease: 'expo.inOut' },
         )
         .from(
           '[data-menu-link]',
-          { yPercent: 110, duration: reduce ? 0 : 0.8, stagger: 0.06, ease: 'expo.out' },
-          reduce ? '>' : '-=0.35',
+          { yPercent: 110, duration: 0.8, stagger: 0.06, ease: 'expo.out' },
+          '-=0.35',
         )
     },
     { scope: root },
@@ -52,8 +51,10 @@ export default function Navbar({ tone = 'light' }) {
   useEffect(() => {
     const tl = timeline.current
     if (!tl) return undefined
+    const reduce = prefersReducedMotion()
     if (open) {
-      tl.timeScale(1).play()
+      if (reduce) tl.pause().progress(1)
+      else tl.timeScale(1).play()
       const onKey = event => event.key === 'Escape' && setOpen(false)
       // Block page scrolling while the menu is open without hiding the
       // scrollbar (overflow: hidden would remove it and shift the layout).
@@ -67,7 +68,8 @@ export default function Navbar({ tone = 'light' }) {
         window.removeEventListener('touchmove', blockScroll)
       }
     }
-    tl.timeScale(1.5).reverse()
+    if (reduce) tl.pause().progress(0)
+    else tl.timeScale(1.5).reverse()
     if (root.current?.querySelector('[data-menu]')?.contains(document.activeElement)) {
       buttonRef.current?.focus({ preventScroll: true })
     }
@@ -86,7 +88,7 @@ export default function Navbar({ tone = 'light' }) {
             }`}
           >
             <span className="flex flex-col leading-tight">
-              <span className="text-[15px] font-bold">AWS Learning Club - Genesis</span>
+              <span className="type-small font-bold leading-tight">AWS Learning Club - Genesis</span>
               <span className={`type-fine ${open || onCream ? 'text-ink/70' : 'text-white/70'}`}>
                 Tarlac State University
               </span>
@@ -112,7 +114,7 @@ export default function Navbar({ tone = 'light' }) {
                     to={link.to}
                     aria-current={pathname === link.to ? 'page' : undefined}
                     onClick={() => setOpen(false)}
-                    className={`inline-block text-[clamp(2rem,min(9svh,15vw),6.5rem)] leading-[1.08] font-semibold tracking-[-0.04em] transition-opacity duration-300 group-hover/menu:opacity-20 group-has-[a:focus-visible]/menu:opacity-20 hover:!opacity-100 focus-visible:!opacity-100 focus-visible:outline-ink ${focusRing}`}
+                    className={`inline-block type-menu transition-opacity duration-300 group-hover/menu:opacity-20 group-has-[a:focus-visible]/menu:opacity-20 hover:!opacity-100 focus-visible:!opacity-100 focus-visible:outline-ink ${focusRing}`}
                   >
                     {link.label}
                   </TransitionLink>
@@ -142,12 +144,12 @@ export default function Navbar({ tone = 'light' }) {
       >
         <span aria-hidden="true" className="relative block h-3 w-5">
           <span
-            className={`absolute left-0 h-[2px] w-full bg-current transition-all duration-500 ${
+            className={`absolute left-0 h-0.5 w-full bg-current transition-all duration-500 ${
               open ? 'top-[5px] rotate-45' : 'top-0.5'
             }`}
           />
           <span
-            className={`absolute left-0 h-[2px] w-full bg-current transition-all duration-500 ${
+            className={`absolute left-0 h-0.5 w-full bg-current transition-all duration-500 ${
               open ? 'top-[5px] -rotate-45' : 'top-2'
             }`}
           />

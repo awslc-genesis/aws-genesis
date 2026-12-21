@@ -2,18 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 
 import { cn } from '@/utils/cn'
 
-import { statusOf } from '../eventUtils'
-
-// The big date: "15" with "Jan 2027", "15–16" for multi-day events in one
-// month, or "TBA" while the date isn't set.
-const MONTH_YEAR = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' })
-export function stubDate(event) {
-  if (!event.date) return { day: 'TBA', month: 'Date' }
-  const [y, m, d] = event.date.split('-').map(Number)
-  const month = MONTH_YEAR.format(new Date(Date.UTC(y, m - 1, d)))
-  const end = event.endDate && event.endDate.slice(0, 7) === event.date.slice(0, 7) ? Number(event.endDate.slice(8)) : null
-  return { day: end && end !== d ? `${d}–${end}` : String(d), month }
-}
+import { statusOf, stubDate } from '../eventUtils'
 
 // The tear-off end of an event ticket, shared by the home page strip and the
 // Events page: a dashed tear line with notches punched into its ends, then the
@@ -58,8 +47,8 @@ export default function TicketStub({ event, side = false, className }) {
           Past events keep a grey date. */}
       <span
         className={cn(
-          'shrink-0 px-[0.06em] text-[32px] leading-[1.15] font-bold tracking-[-0.04em]',
-          side && 'lg:-ml-[0.06em] lg:text-[56px]',
+          'event-date shrink-0',
+          side && 'event-date-side',
           past ? 'text-ink/35' : 'text-genesis-gradient',
         )}
       >
@@ -68,15 +57,15 @@ export default function TicketStub({ event, side = false, className }) {
 
       <span className={cn('min-w-0 flex-1', side && 'lg:flex-none lg:self-stretch')}>
         <span className="type-label block text-ink/55">
-          {date.month} · {event.type}
+          {date.month}
         </span>
-        <span className="type-small mt-0.5 block truncate text-ink/70">{event.place}</span>
+        <span className="type-small mt-0.5 block truncate text-ink/70">{[event.type, event.place].filter(Boolean).join(' · ')}</span>
       </span>
 
       <ArrowUpRight
         aria-hidden="true"
         className={cn(
-          'size-5 shrink-0 text-ink/40 transition-[color,rotate] duration-300 group-hover:rotate-45 group-hover:text-[#f68a2c]',
+          'size-5 shrink-0 text-ink/40 transition-[color,rotate] duration-300 group-hover:rotate-45 group-hover:text-ember',
           side && 'lg:self-end',
         )}
       />

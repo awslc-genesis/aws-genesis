@@ -4,9 +4,13 @@
 const SHEET_NAME = 'Applications'
 const HEADERS = ['Submitted', 'Name', 'College', 'Year', 'Email', 'Facebook', 'Department', 'Reason to join']
 
-// Same choices as src/features/join/fields.js on the website.
+// Keep these choices in sync with src/features/join/fields.js and
+// src/features/team/data/departments.js on the website.
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
-const DEPARTMENTS = ['Operations', 'Finance', 'Tech Team', 'Creatives', 'N/A (Member only)']
+const DEPARTMENTS = ['N/A (Member only)', 'Finance', 'Operations', 'Creatives', 'Tech Team', 'Relations']
+// Mirror any closed choices on the website here to cover older copies too.
+const CLOSED_DEPARTMENTS = ['Finance', 'Operations', 'Creatives', 'Tech Team', 'Relations']
+const MAX_BYTES = 16 * 1024
 // Facebook allows more than the form does, since the website tidies the link.
 const MAX_LENGTH = { name: 100, college: 120, email: 150, facebook: 2000, reason: 2000 }
 
@@ -19,9 +23,13 @@ const RATE = {
 }
 
 function doPost(event) {
+  const body = event && event.postData && event.postData.contents
+  if (typeof body !== 'string' || event.contentLength > MAX_BYTES || body.length > MAX_BYTES) {
+    return reply({ ok: false, error: 'Invalid request' })
+  }
   let data
   try {
-    data = JSON.parse(event.postData.contents)
+    data = JSON.parse(body)
   } catch (error) {
     return reply({ ok: false, error: 'Invalid request' })
   }
@@ -29,16 +37,19 @@ function doPost(event) {
   // Spam bots fill in this hidden field; pretend it worked and save nothing.
   if (data && data.website) return reply({ ok: true })
   if (!isValid(data)) return reply({ ok: false, error: 'Invalid application' })
+  if (CLOSED_DEPARTMENTS.includes(data.department)) return reply({ ok: false, error: 'closed' })
 
   const lock = LockService.getScriptLock()
   try {
     lock.waitLock(20000)
     // The same application sent again (a retry) is not added twice.
     const cache = CacheService.getScriptCache()
-    const key = 'application-' + String(data.id || '').slice(0, 60)
+    // Keep email addresses out of cache keys and scope retries to one applicant.
+    const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, data.email.toLowerCase())
+    const emailKey = 'email-' + Utilities.base64EncodeWebSafe(digest)
+    const key = 'application-' + emailKey + '-' + data.id
     if (data.id && cache.get(key)) return reply({ ok: true })
 
-    const emailKey = 'email-' + data.email.trim().toLowerCase()
     if (!underLimit(cache, emailKey, RATE.email) || !underLimit(cache, 'all', RATE.all)) {
       return reply({ ok: false, error: 'rate_limited' })
     }
@@ -57,7 +68,7 @@ function doPost(event) {
     if (data.id) cache.put(key, '1', 21600)
     return reply({ ok: true })
   } catch (error) {
-    console.error(error)
+    console.error('Failed to save an application.')
     return reply({ ok: false, error: 'Could not save the application' })
   } finally {
     lock.releaseLock()
@@ -76,17 +87,19 @@ function underLimit(cache, name, rate) {
 }
 
 function isValid(data) {
-  if (!data) return false
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false
+  if (data.id !== undefined && (typeof data.id !== 'string' || !/^[a-zA-Z0-9_-]{1,60}$/.test(data.id))) return false
   const textsOk = Object.keys(MAX_LENGTH).every(function (field) {
     const value = data[field]
-    return typeof value === 'string' && value.trim() !== '' && value.length <= MAX_LENGTH[field]
+    if (typeof value !== 'string' || !value.trim() || value.length > MAX_LENGTH[field]) return false
+    return !/\p{Cc}/u.test(field === 'reason' ? value.replace(/[\r\n\t]/g, '') : value)
   })
   return (
     textsOk &&
     YEARS.includes(data.year) &&
     DEPARTMENTS.includes(data.department) &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) &&
-    /^https?:\/\/([\w-]+\.)*(facebook\.com|fb\.com|fb\.me)\/./i.test(data.facebook)
+    /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(data.email) &&
+    /^https?:\/\/([\w-]+\.)*(facebook\.com|fb\.com|fb\.me)\/\S+$/i.test(data.facebook)
   )
 }
 

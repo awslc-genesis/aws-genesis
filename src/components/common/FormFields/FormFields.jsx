@@ -7,9 +7,9 @@ import { cn } from '@/utils/cn'
 export const INPUT_CLASS =
   'mt-2 block w-full rounded-none border border-ink/15 bg-white px-3.5 py-3 text-base text-ink outline-none transition-colors placeholder:text-ink/35 hover:border-ink/35 focus:border-ink aria-invalid:border-red-700'
 
-// A pill-shaped radio option; the checked one fills in dark.
+// A square radio option; the checked one fills in dark.
 export const CHOICE_CLASS =
-  'relative inline-flex min-h-10 cursor-pointer items-center border border-ink/15 bg-white px-4 type-small text-ink/70 transition-colors hover:border-ink/40 hover:text-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink'
+  'relative inline-flex min-h-11 cursor-pointer items-center border border-ink/15 bg-white px-4 type-small text-ink/70 transition-colors hover:border-ink/40 hover:text-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink'
 
 export function FieldError({ id, message }) {
   if (!message) return null
@@ -44,7 +44,7 @@ export function Field({ form, as: Tag = 'input', name, label, error, className, 
 }
 
 // A question answered by picking one of a few options.
-export function Choices({ form, name, label, options, error, className }) {
+export function Choices({ form, name, label, options, defaultValue, error, className }) {
   const errorId = `${form}-${name}-error`
   return (
     <fieldset className={cn('min-w-0', className)} aria-describedby={error ? errorId : undefined}>
@@ -52,7 +52,7 @@ export function Choices({ form, name, label, options, error, className }) {
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map(option => (
           <label key={option} className={CHOICE_CLASS}>
-            <input type="radio" name={name} value={option} required className="absolute inset-0 cursor-pointer appearance-none outline-none" />
+            <input type="radio" name={name} value={option} defaultChecked={option === defaultValue} required className="absolute inset-0 cursor-pointer appearance-none outline-none" />
             {option}
           </label>
         ))}

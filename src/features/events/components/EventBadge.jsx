@@ -17,7 +17,7 @@ export default function EventBadge({ event, className }) {
         className,
       )}
     >
-      {live && <span aria-hidden="true" className="size-1.5 rounded-full bg-[#f68a2c]" />}
+      {live && <span aria-hidden="true" className="size-1.5 rounded-full bg-ember" />}
       {label}
     </span>
   )

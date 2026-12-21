@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Check, PenSquare, Send } from 'lucide-react'
 
 import logo from '@/assets/images/logo.webp'
+import { CLUB_EMAIL } from '@/config/contact'
 import { cn } from '@/utils/cn'
 
 import { LIMITS, validate } from '../fields'
@@ -11,13 +12,13 @@ import { sendMessage } from '../sendMessage'
 // error at the end of the line.
 function HeaderRow({ id, label, error, children }) {
   return (
-    <div className="flex min-h-12 items-center gap-3 border-b border-ink/8 px-4 sm:px-6">
+    <div className="flex min-h-12 flex-wrap items-center gap-x-3 border-b border-ink/10 px-4 focus-within:border-ink sm:px-6">
       <label htmlFor={id} className="type-small w-16 shrink-0 text-ink/45 sm:w-20">
         {label}
       </label>
       <div className="min-w-0 flex-1">{children}</div>
       {error && (
-        <p id={`${id}-error`} className="type-fine shrink-0 text-red-700">
+        <p id={`${id}-error`} className="type-fine w-full pb-2 text-red-700 sm:w-auto sm:pb-0">
           {error}
         </p>
       )}
@@ -26,7 +27,7 @@ function HeaderRow({ id, label, error, children }) {
 }
 
 // 16px text on purpose: iOS zooms the page when a smaller field is focused.
-const HEADER_INPUT = 'block w-full bg-transparent py-3 text-base text-ink outline-none placeholder:text-ink/30'
+const HEADER_INPUT = 'block w-full bg-transparent py-3 text-base text-ink outline-none placeholder:text-ink/50'
 
 // The contact form written like a new email: To is the club, the
 // visitor fills in From, Reply-To, Subject and the body. Messages are emailed
@@ -100,9 +101,9 @@ export default function ContactForm() {
         <form ref={formRef} noValidate onSubmit={onSubmit} onChange={onChange} className="relative">
           <div className="flex min-h-12 items-center gap-3 border-b border-ink/8 px-4 sm:px-6">
             <span className="type-small w-16 shrink-0 text-ink/45 sm:w-20">To:</span>
-            <span className="inline-flex min-w-0 items-center gap-2 rounded-full bg-ink/5 py-1 pr-3 pl-1">
-              <img src={logo} alt="" className="size-6 shrink-0 rounded-full bg-white object-contain" />
-              <span className="type-small truncate">AWS Learning Club – Genesis</span>
+            <span className="inline-flex min-w-0 items-center gap-2 py-1">
+              <img width="500" height="500" src={logo} alt="" className="size-6 shrink-0 rounded-full bg-white object-contain" />
+              <span className="type-small break-all">{CLUB_EMAIL}</span>
             </span>
           </div>
           <HeaderRow id="contact-name" label="From:" error={errors.name}>
@@ -130,7 +131,7 @@ export default function ContactForm() {
             {...field('message')}
             rows={10}
             placeholder={'Hi Genesis,\n\n'}
-            className="block min-h-[18rem] w-full resize-y bg-transparent px-4 py-5 text-base leading-relaxed text-ink outline-none placeholder:text-ink/30 sm:px-6"
+            className="block min-h-[18rem] w-full resize-y bg-transparent px-4 py-5 text-base leading-relaxed text-ink outline-none placeholder:text-ink/50 focus-visible:inset-ring focus-visible:inset-ring-ink sm:px-6"
           />
 
           {/* Trap for spam bots: people never see or reach this field, and the

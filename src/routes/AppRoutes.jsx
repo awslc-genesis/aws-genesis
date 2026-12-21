@@ -1,29 +1,29 @@
-import { Route, Routes } from 'react-router-dom'
+import { createBrowserRouter } from 'react-router-dom'
 
-import About from '@/pages/About'
-import Contact from '@/pages/Contact'
-import EventDetail from '@/pages/EventDetail'
-import Events from '@/pages/Events'
-import Home from '@/pages/Home'
-import Join from '@/pages/Join'
+import App from '@/App'
 import NotFound from '@/pages/NotFound'
-import Resources from '@/pages/Resources'
-import Team from '@/pages/Team'
+import RouteError from './RouteError'
 
-// Every page of the site and its URL. Add a page by creating it under
-// src/pages and adding its <Route> here.
-export default function AppRoutes() {
-  return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/team" element={<Team />} />
-      <Route path="/events" element={<Events />} />
-      <Route path="/events/:slug" element={<EventDetail />} />
-      <Route path="/resources" element={<Resources />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/join" element={<Join />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-  )
-}
+// Keep the curtain mounted while only the destination page is loaded.
+const page = load => async () => ({ Component: (await load()).default })
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    Component: App,
+    ErrorBoundary: RouteError,
+    hydrateFallbackElement: <div role="status" className="grid min-h-svh place-items-center bg-paper">Loading…</div>,
+    children: [
+      { index: true, lazy: page(() => import('@/pages/Home')) },
+      { path: 'about', lazy: page(() => import('@/pages/About')) },
+      { path: 'team', lazy: page(() => import('@/pages/Team')) },
+      { path: 'team/:department', lazy: page(() => import('@/pages/Team/Department')) },
+      { path: 'events', lazy: page(() => import('@/pages/Events')) },
+      { path: 'events/:slug', lazy: page(() => import('@/pages/EventDetail')) },
+      { path: 'resources', lazy: page(() => import('@/pages/Resources')) },
+      { path: 'contact', lazy: page(() => import('@/pages/Contact')) },
+      { path: 'join', lazy: page(() => import('@/pages/Join')) },
+      { path: '*', Component: NotFound },
+    ],
+  },
+])

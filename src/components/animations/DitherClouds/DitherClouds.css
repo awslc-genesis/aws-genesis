@@ -4,7 +4,7 @@
   height: 100%;
   overflow: hidden;
   /* Shown until the canvas draws, and where WebGL is unavailable. */
-  background: #3b1a10;
+  background: var(--cloud-fallback);
 }
 .dither-clouds-clear {
   background: none;

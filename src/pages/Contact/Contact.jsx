@@ -5,6 +5,8 @@ import { ArrowDown } from 'lucide-react'
 
 import DitherClouds from '@/components/animations/DitherClouds'
 import SplitWords from '@/components/common/SplitWords'
+import TransitionLink from '@/components/common/TransitionLink'
+import { CLUB_EMAIL } from '@/config/contact'
 import Footer from '@/components/layout/Footer'
 import Navbar from '@/components/layout/Navbar'
 import { ContactForm } from '@/features/contact'
@@ -37,11 +39,11 @@ export default function Contact() {
   return (
     <div ref={root} className="relative bg-ink">
       <Navbar tone="dark" />
-      <main className="relative z-10 overflow-hidden rounded-b-[2.5rem] bg-paper text-ink sm:rounded-b-[4rem]">
+      <main className="paper-panel overflow-hidden">
         {/* Hero: the headline on open sky, with a band of drifting clouds
             below it, so the clouds never sit behind the text. */}
         <section className="relative flex min-h-[100svh] flex-col bg-white" aria-labelledby="contact-title">
-          <div className="relative z-10 flex flex-col px-4 pt-28 sm:px-10 lg:px-16 lg:pt-[18svh]">
+          <div className="relative z-10 flex flex-col page-gutters pt-28 lg:pt-[18svh]">
             <p data-hero-kicker className="type-label text-ink/60">
               We are listening
             </p>
@@ -72,11 +74,7 @@ export default function Contact() {
             {/* Fades the clouds into the cream sheet below: a tall band with
                 eased stops so there is no visible edge where the fade begins. */}
             <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[26%]"
-              style={{
-                background:
-                  'linear-gradient(to bottom, rgb(246 243 238 / 0) 0%, rgb(246 243 238 / 0.04) 15%, rgb(246 243 238 / 0.14) 30%, rgb(246 243 238 / 0.3) 45%, rgb(246 243 238 / 0.5) 58%, rgb(246 243 238 / 0.7) 70%, rgb(246 243 238 / 0.86) 82%, rgb(246 243 238 / 0.96) 92%, var(--color-paper) 100%)',
-              }}
+              className="cloud-paper-fade pointer-events-none absolute inset-x-0 bottom-0 h-[26%]"
             />
           </div>
         </section>
@@ -85,14 +83,19 @@ export default function Contact() {
         <section
           id="get-in-touch"
           aria-labelledby="get-in-touch-title"
-          className="grid scroll-mt-20 gap-10 px-4 pt-16 pb-24 sm:px-10 sm:pt-24 sm:pb-36 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-20 lg:px-16"
+          className="grid scroll-mt-20 gap-10 page-gutters pt-16 pb-24 sm:pt-24 sm:pb-36 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-20"
         >
           <div data-reveal className="lg:sticky lg:top-28 lg:self-start">
             <h2 id="get-in-touch-title" className="type-h2 pb-[0.1em]">
               Get in <span className="text-genesis-gradient type-accent">touch.</span>
             </h2>
             <p className="type-lede mt-6 max-w-[32ch] text-ink/70">
-              We usually reply within a few days. Want to become a member instead? Use the Join page.
+              Email{' '}
+              <a className="font-medium text-ink hover:text-ink/70" href={`mailto:${CLUB_EMAIL}`}>
+                {CLUB_EMAIL}
+              </a>{' '}
+              or use the form. To become a member,{' '}
+              <TransitionLink to="/join" className="font-medium text-ink hover:text-ink/70">apply here</TransitionLink>.
             </p>
           </div>
           <div data-reveal>

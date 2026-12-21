@@ -26,8 +26,25 @@ which adds it as a row in a Google Sheet. The sheet itself can stay private.
 After editing the script, use **Deploy → Manage deployments → Edit → Version:
 New version → Deploy**. This keeps the same URL; a new deployment would not.
 
-The year and department choices are in both `Code.gs` and
-`src/features/join/fields.js`; change them together.
+The website build does not update Apps Script. Copy changes to the bound
+script and deploy a new version at the existing URL. Keep year options in
+`Code.gs` and `src/features/join/fields.js` in sync.
+
+### Opening and closing recruitment
+
+General membership (`N/A (Member only)`) stays open by default. Finance,
+Operations, Creatives, Tech Team and Relations all start closed.
+
+1. To open a department, remove its exact name from `CLOSED_DEPARTMENTS`
+   in `Code.gs` and update the script deployment. Then set that department's
+   `recruiting` flag to `true` in `src/features/team/data/departments.js`
+   and publish the website update.
+2. To close it, add its name back to `CLOSED_DEPARTMENTS` and deploy the
+   script update. Set `recruiting` to `false` and publish the website update.
+   The script also checks submissions from older copies of the form.
+
+Keep `DEPARTMENTS` in `Code.gs` as the list of all recognized choices,
+including closed departments. Update that list when adding or renaming a team.
 
 # Event registrations → Google Sheets
 
@@ -51,10 +68,32 @@ no `registerUrl` pointing to an outside form) send anything here.
 
 ## Adding an event or changing its questions
 
-Only the website changes: edit `src/features/events/data/events.js` (and
+Edit `src/features/events/data/events.js` (and
 `forms.js` for new kinds of forms). New questions become new columns in that
 event's tab automatically. Every form needs at least one email question (or
 an email in the members list), which is used to limit repeat sign-ups.
 
 To stop an event accepting registrations even from an old copy of the site,
 add its slug to `CLOSED` in the script and deploy a new version.
+
+### Registration safeguards
+
+The two `VITE_*` URLs are visible to visitors. Use separate, dedicated sheets
+with restricted sharing. Set `ALLOWED_EVENTS`
+in `Registrations.gs` to the exact slugs that can receive submissions and
+deploy a new script version. For example, `['your-event-slug']` permits
+only that event. An empty list closes all registration. The `CLOSED` list
+always takes priority. The offline tests compare this list with the site.
+
+- Give each question a unique label. Avoid `Submitted`, line breaks and
+  labels starting with `=`, `+`, `-`, `@` or an apostrophe. Include the contact
+  email in the submitted answers.
+- Registrations accept up to 120 answers per submission, 160 columns per tab
+  and 100 tabs per spreadsheet including any default tab. Requests have a
+  64 KiB limit for registration and 16 KiB for membership.
+- Both scripts use temporary caches to slow repeated submissions and avoid
+  adding duplicate rows on retry. A cache entry can expire early.
+
+Run `node --test tests/form-endpoints.test.mjs` from the repository root
+to exercise the local handlers with in-memory sheets and a simulated email
+provider. These tests make no live submissions.

@@ -34,10 +34,19 @@ export function registrationState(event, now = today()) {
 }
 
 export function photoOf(event) {
-  return (
-    (event.photoFile && eventPhotos[`/src/assets/images/events/${event.photoFile}`]) ||
-    `https://picsum.photos/seed/${event.slug}/1200/800`
-  )
+  if (!event.photoFile) return null
+  return eventPhotos[`/src/assets/images/events/${event.photoFile}`] ?? null
+}
+
+// The big date: "15" with "Jan 2027", "15–16" for multi-day events in one
+// month, or "TBA" while the date isn't set.
+const MONTH_YEAR = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', year: 'numeric' })
+export function stubDate(event) {
+  if (!event.date) return { day: 'TBA', month: 'Date' }
+  const [y, m, d] = event.date.split('-').map(Number)
+  const month = MONTH_YEAR.format(new Date(Date.UTC(y, m - 1, d)))
+  const end = event.endDate && event.endDate.slice(0, 7) === event.date.slice(0, 7) ? Number(event.endDate.slice(8)) : null
+  return { day: end && end !== d ? `${d}–${end}` : String(d), month }
 }
 
 const parse = value => {

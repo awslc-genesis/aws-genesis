@@ -10,7 +10,7 @@ export default function PageLayout({ title, children }) {
   return (
     <div className="relative bg-ink">
       <Navbar tone="dark" />
-      <main className="relative z-10 rounded-b-[2.5rem] bg-paper pt-20 text-ink sm:rounded-b-[4rem] sm:pt-24">
+      <main className="paper-panel pt-20 sm:pt-24">
         <h1 className="sr-only">{title}</h1>
         {children}
       </main>

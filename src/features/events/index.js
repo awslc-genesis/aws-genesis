@@ -1,3 +1,4 @@
+export { default as EventArtwork } from './components/EventArtwork'
 export { default as EventsSection } from './components/EventsSection'
 export { default as EventBadge } from './components/EventBadge'
 export { default as EventListRow } from './components/EventListRow'

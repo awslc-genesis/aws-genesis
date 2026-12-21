@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { beforeEach, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { runnerImport } from 'vite'
+
+import { EVENTS } from '../src/features/events/data/events.js'
+import { POST } from '../api/contact.js'
+import { CLUB_EMAIL } from '../src/config/contact.js'
+import { validate as validateContact } from '../src/features/contact/fields.js'
+import { sendMessage } from '../src/features/contact/sendMessage.js'
+
+// Run with node --test tests/form-endpoints.test.mjs. Never call a live service.
+beforeEach(t => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'mock' }))
+  process.env.RESEND_API_KEY = 'test-only'
+  delete process.env.CONTACT_FROM_EMAIL
+  delete process.env.CONTACT_TO_EMAIL
+})
+
+const message = { name: 'Jo', email: 'jo+test@example.org', subject: 'Hello', message: 'Line 1\nLine 2' }
+let address = 0
+function contact(body, headers = {}) {
+  return POST(new Request('https://club.example/api/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Real-IP': `192.0.2.${++address}`, ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  }))
+}
+
+test('contact sends plain text to the club inbox, respects server overrides and ignores caller recipients', async () => {
+  const response = await contact({ ...message, to: 'other@example.org' }, { Origin: 'https://club.example' })
+  assert.equal(response.status, 200)
+  const email = JSON.parse(fetch.mock.calls[0].arguments[1].body)
+  assert.deepEqual(email.to, [CLUB_EMAIL])
+  assert.equal(email.reply_to, message.email)
+  assert.equal(email.subject, '[Contact] Hello')
+  assert.ok(email.text.startsWith(message.message))
+  assert.equal(email.html, undefined)
+
+  process.env.CONTACT_TO_EMAIL = 'first@example.org, second@example.org'
+  await contact(message)
+  assert.deepEqual(JSON.parse(fetch.mock.calls[1].arguments[1].body).to, ['first@example.org', 'second@example.org'])
+})
+
+test('contact rejects foreign origins, unexpected content types, oversized and malformed input', async () => {
+  assert.equal((await contact(message, { Origin: 'https://elsewhere.example' })).status, 403)
+  assert.equal((await contact(message, { 'Content-Type': 'text/plain' })).status, 415)
+  assert.equal((await contact(' '.repeat(16385))).status, 413)
+  assert.equal((await contact(message, { 'Content-Length': '20000' })).status, 413)
+  for (const body of [null, [], '{', { ...message, name: {} }, { ...message, subject: 'a'.repeat(151) },
+    { ...message, subject: 'Hello\r\nNew line' }, { ...message, email: 'one,two@example.org' }]) {
+    assert.equal((await contact(body)).status, 400)
+  }
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('the contact form and API accept a single mailbox and flag the same invalid reply addresses', async () => {
+  assert.deepEqual(validateContact(message), {})
+  for (const email of ['one,two@example.org', 'jo..test@example.org', 'Jo <jo@example.org>']) {
+    const input = { ...message, email }
+    assert.ok(validateContact(input).email)
+    const response = await contact(input)
+    assert.equal(response.status, 400)
+    assert.deepEqual((await response.json()).fields, ['email'])
+  }
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('contact honeypots drop messages, and repeated attempts from one visitor get a retry delay', async () => {
+  const headers = { 'X-Real-IP': '198.51.100.1' }
+  const trapped = { ...message, website: 'filled' }
+  await sendMessage(trapped)
+  for (let i = 0; i < 5; i++) assert.equal((await contact(trapped, headers)).status, 200)
+  const response = await contact(trapped, headers)
+  assert.equal(response.status, 429)
+  assert.ok(Number(response.headers.get('Retry-After')) > 0)
+  assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('provider failures and timeouts expose no message or provider details', async t => {
+  const log = t.mock.method(console, 'error', () => {})
+  const input = { ...message, email: 'delivery@example.org' }
+  for (const action of [async () => new Response('private details', { status: 422 }),
+    async () => { throw new Error('private details') }]) {
+    fetch.mock.mockImplementation(action)
+    const response = await contact(input)
+    assert.equal(response.status, 502)
+    assert.deepEqual(await response.json(), { ok: false, error: 'send_failed' })
+  }
+  assert.doesNotMatch(JSON.stringify(log.mock.calls.map(call => call.arguments)), /private details|delivery@/)
+})
+
+// Each .gs file is its own Apps Script deployment. Provide in-memory versions
+// of the Google services used by the handlers, including the sheet header row.
+function deployment(name) {
+  const cache = new Map()
+  const tabs = new Map()
+  const book = {
+    getSheets: () => [...tabs.values()],
+    getSheetByName: key => tabs.get(key),
+    insertSheet(key) {
+      const rows = []
+      const sheet = {
+        rows,
+        getLastRow: () => rows.length,
+        getLastColumn: () => rows[0]?.length ?? 0,
+        getMaxColumns: () => 26,
+        setFrozenRows() {},
+        appendRow: row => rows.push(row),
+        getRange: (_, column) => ({
+          getValues: () => [rows[0]],
+          setValues([values]) { rows[0].splice(column - 1, 0, ...values); return this },
+          setNumberFormat() { return this },
+          setFontWeight() {},
+        }),
+      }
+      tabs.set(key, sheet)
+      return sheet
+    },
+  }
+  const code = readFileSync(new URL(`../integrations/google-sheets/${name}.gs`, import.meta.url), 'utf8')
+  const settings = name === 'Code'
+    ? 'allDepartments: DEPARTMENTS, closedDepartments: CLOSED_DEPARTMENTS'
+    : 'allowedEvents: ALLOWED_EVENTS'
+  const { post, ...config } = runInNewContext(`${code}\n;({ post: doPost, ${settings} })`, {
+    SpreadsheetApp: { getActiveSpreadsheet: () => book, flush() {} },
+    ContentService: { MimeType: {}, createTextOutput: text => ({ setMimeType: () => JSON.parse(text) }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    CacheService: { getScriptCache: () => ({ get: key => cache.get(key), put: (key, value) => cache.set(key, value) }) },
+    Utilities: {
+      DigestAlgorithm: { SHA_256: 'sha256' },
+      computeDigest: (algorithm, value) => createHash(algorithm).update(value).digest(),
+      base64EncodeWebSafe: value => value.toString('base64url'),
+    },
+  })
+  return {
+    tabs,
+    ...config,
+    submit(data) {
+      const contents = JSON.stringify(data)
+      return post({ postData: { contents }, contentLength: Buffer.byteLength(contents) })
+    },
+  }
+}
+
+const application = {
+  id: 'application-1', name: 'Jo', college: 'TSU', year: '1st Year', email: message.email,
+  department: 'N/A (Member only)', facebook: 'https://facebook.com/test', reason: '=1+1',
+}
+const registration = {
+  id: 'entry-1', event: 'mock-workshop', email: message.email,
+  rows: [['Email', message.email], ['Notes', '=1+1']],
+}
+
+// Change only this test's in-memory copy, so successful sign-ups can be
+// tested even when the public schedule has no open registrations.
+function mockRegistrations(...slugs) {
+  const app = deployment('Registrations')
+  app.allowedEvents.splice(0, app.allowedEvents.length, ...slugs)
+  return app
+}
+
+test('Join and Apps Script agree on recognized departments and which ones are recruiting', async () => {
+  // Use Vite to load the same team data as the site, including its portrait imports.
+  const config = { resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } } }
+  const { module: { departments } } = await runnerImport('./src/features/team/data/departments.js', config)
+  const { module: { DEPARTMENTS, MEMBERSHIP } } = await runnerImport('./src/features/join/fields.js', config)
+  const { allDepartments, closedDepartments } = deployment('Code')
+  const teams = departments.filter(team => team.application)
+  assert.deepEqual([...allDepartments].sort(), [MEMBERSHIP, ...teams.map(team => team.application)].sort())
+  assert.deepEqual([...closedDepartments].sort(), teams.filter(team => !team.recruiting).map(team => team.application).sort())
+  const open = [...allDepartments].filter(option => !closedDepartments.includes(option))
+  assert.deepEqual([...DEPARTMENTS].sort(), open.sort())
+})
+
+test('Join accepts an open department and rejects a closed one in the same deployment', () => {
+  const { submit, tabs, allDepartments, closedDepartments } = deployment('Code')
+  allDepartments.push('Mock open team', 'Mock closed team')
+  closedDepartments.push('Mock closed team')
+  assert.equal(submit({ ...application, department: 'Mock closed team' }).error, 'closed')
+  assert.equal(tabs.size, 0)
+  assert.equal(submit({ ...application, department: 'Mock open team' }).ok, true)
+  assert.equal(tabs.get('Applications').rows[1][6], "'Mock open team")
+})
+
+test('Join accepts general members and keeps retries and answers safe', () => {
+  const { submit, tabs } = deployment('Code')
+  assert.equal(submit({ ...application, website: 'filled' }).ok, true)
+  assert.equal(submit({ ...application, extra: 'x'.repeat(16384) }).ok, false)
+  assert.equal(tabs.size, 0)
+  assert.equal(submit(application).ok, true)
+  assert.equal(submit(application).ok, true)
+  const { rows } = tabs.get('Applications')
+  assert.equal(rows.length, 2)
+  assert.equal(rows[1].at(-1), "'=1+1")
+})
+
+test('stale Join and event forms distinguish a closed application from a temporary failure', async () => {
+  const config = {
+    define: {
+      'import.meta.env.VITE_JOIN_SHEET_URL': JSON.stringify('https://mock.invalid/join'),
+      'import.meta.env.VITE_EVENTS_SHEET_URL': JSON.stringify('https://mock.invalid/registration'),
+    },
+  }
+  const { module: { submitApplication } } = await runnerImport('./src/features/join/submitApplication.js', config)
+  const { module: { submitRegistration } } = await runnerImport('./src/features/events/registration.js', config)
+  fetch.mock.mockImplementation(async () => Response.json({ ok: false, error: 'closed' }))
+  await assert.rejects(submitApplication(application), { message: 'closed' })
+  const event = { slug: registration.event, title: 'Mock event' }
+  const form = [{ fields: [{ type: 'email', name: 'email', label: 'Email' }] }]
+  await assert.rejects(submitRegistration({ event, form, values: message, id: registration.id }), { message: 'closed' })
+})
+
+test('the Apps Script allowlist matches the website’s internal registration forms', () => {
+  const { submit, tabs, allowedEvents } = deployment('Registrations')
+  const internal = EVENTS.filter(event => event.registration && !event.registration.url).map(event => event.slug)
+  assert.deepEqual([...allowedEvents].sort(), internal.sort())
+  for (const { slug } of EVENTS) {
+    if (!internal.includes(slug)) assert.equal(submit({ ...registration, event: slug }).error, 'closed')
+  }
+  assert.equal(tabs.size, 0)
+})
+
+test('an empty allowlist closes registration and an active list rejects unlisted events', () => {
+  for (const app of [mockRegistrations(), mockRegistrations('mock-seminar')]) {
+    assert.equal(app.submit(registration).error, 'closed')
+    assert.equal(app.tabs.size, 0)
+  }
+})
+
+test('registration rejects unsafe headings, duplicates and missing contact data before creating a tab', () => {
+  const { submit, tabs } = mockRegistrations(registration.event)
+  for (const label of ['  =1+1', ' Submitted ', 'email', 'New\nLine', '+1']) {
+    assert.equal(submit({ ...registration, rows: [...registration.rows, [label, 'test']] }).ok, false)
+  }
+  assert.equal(submit({ ...registration, email: 'different@example.org' }).ok, false)
+  assert.equal(submit({ ...registration, website: 'filled' }).ok, true)
+  assert.equal(submit({ ...registration, extra: 'x'.repeat(65536) }).ok, false)
+  assert.equal(tabs.size, 0)
+})
+
+test('registration retries are scoped to one event, and email limits apply across distinct submissions', () => {
+  const { submit, tabs } = mockRegistrations(registration.event, 'mock-seminar')
+  assert.equal(submit(registration).ok, true)
+  assert.equal(submit(registration).ok, true)
+  assert.equal(submit({ ...registration, event: 'mock-seminar' }).ok, true)
+  assert.equal(tabs.size, 2)
+  const { rows } = tabs.get(registration.event)
+  assert.equal(rows.length, 2)
+  assert.equal(rows[1][2], "'=1+1")
+  for (let i = 2; i <= 5; i++) assert.equal(submit({ ...registration, id: `entry-${i}` }).ok, true)
+  assert.equal(submit({ ...registration, id: 'entry-6' }).error, 'rate_limited')
+  assert.equal(rows.length, 6)
+})
