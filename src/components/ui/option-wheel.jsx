@@ -1,8 +1,42 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { cn } from '@/utils/cn'
 
 const DEFAULT_ITEMS = ['Ambient', 'House', 'Techno', 'Jazz', 'Lo-Fi', 'Synthwave', 'Trance', 'Funk']
+const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+
+// The wheel rotates along a circular arc. Each node also reports its
+// proximity to the centre, which drives the text colour in index.css.
+function positionItems(nodes, cfg, next) {
+  const n = cfg.count
+  const mirror = cfg.side === 'right' ? -1 : 1
+  const tiltRad = (cfg.tilt * Math.PI) / 180
+  const R = tiltRad > 0.0005 ? cfg.rowH / tiltRad : 0
+
+  for (let i = 0; i < n; i++) {
+    const el = nodes[i]
+    if (!el) continue
+    let d = i - next
+    if (cfg.loop && n > 1) {
+      d = ((d % n) + n) % n
+      if (d > n / 2) d -= n
+    }
+    const dist = Math.abs(d)
+    let x = 0
+    let y = d * cfg.rowH
+    let rot = 0
+    if (R > 0) {
+      const ang = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, d * tiltRad))
+      y = R * Math.sin(ang)
+      x = -mirror * R * (1 - Math.cos(ang)) * cfg.curve
+      rot = (mirror * ang * 180) / Math.PI
+    }
+    el.style.transform = `translate(${x.toFixed(2)}px, calc(${y.toFixed(2)}px - 50%)) rotate(${rot.toFixed(3)}deg)`
+    el.style.opacity = String(Math.max(cfg.minOpacity, 1 - dist * cfg.fade))
+    el.style.filter = cfg.blur > 0 ? `blur(${(dist * cfg.blur).toFixed(2)}px)` : 'none'
+    el.style.setProperty('--ow-p', Math.max(0, 1 - Math.min(dist, 1)).toFixed(4))
+  }
+}
 
 /**
  * A vertical wheel of labels that curves away from the selected one.
@@ -20,8 +54,8 @@ export default function OptionWheel({
   items = DEFAULT_ITEMS,
   defaultSelected = 0,
   onChange,
-  textColor = '#a6a6a6',
-  activeColor = '#ffffff',
+  textColor = 'color-mix(in srgb, var(--color-paper) 65%, var(--color-ink))',
+  activeColor = 'var(--color-white)',
   side = 'left',
   fontSize = 3,
   spacing = 1.4,
@@ -56,68 +90,40 @@ export default function OptionWheel({
   const [selectedIndex, setSelectedIndex] = useState(defaultSelected)
   const [isDragging, setIsDragging] = useState(false)
 
-  const remPx =
-    typeof window !== 'undefined' ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 16
+  // The event handlers and frame loop should see the latest committed props.
+  useLayoutEffect(() => {
+    const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    onChangeRef.current = onChange
+    cfgRef.current = {
+      count: items.length,
+      items,
+      rowH: Math.max(fontSize * spacing * remPx, 1),
+      curve,
+      tilt,
+      blur,
+      fade,
+      minOpacity,
+      side,
+      loop,
+      smoothing,
+      draggable,
+    }
+  })
 
-  onChangeRef.current = onChange
-  cfgRef.current = {
-    count: items.length,
-    items,
-    rowH: Math.max(fontSize * spacing * remPx, 1),
-    curve,
-    tilt,
-    blur,
-    fade,
-    minOpacity,
-    side,
-    loop,
-    smoothing,
-    draggable,
-  }
-
-  const runFrame = useCallback(now => {
+  const runFrame = useCallback(function tick(now) {
     const dt = Math.min((now - lastRef.current) / 1000, 0.05)
     lastRef.current = now
     const cfg = cfgRef.current
     const tau = Math.max(cfg.smoothing, 1) / 1000
-    const k = 1 - Math.exp(-dt / tau)
+    const k = reducedMotion?.matches ? 1 : 1 - Math.exp(-dt / tau)
 
     const target = targetRef.current
     let next = posRef.current + (target - posRef.current) * k
     const settled = Math.abs(target - next) < 0.001
     if (settled) next = target
     posRef.current = next
-
-    const n = cfg.count
-    const mirror = cfg.side === 'right' ? -1 : 1
-    const tiltRad = (cfg.tilt * Math.PI) / 180
-    const R = tiltRad > 0.0005 ? cfg.rowH / tiltRad : 0
-
-    for (let i = 0; i < n; i++) {
-      const el = itemRefs.current[i]
-      if (!el) continue
-      let d = i - next
-      if (cfg.loop && n > 1) {
-        d = ((d % n) + n) % n
-        if (d > n / 2) d -= n
-      }
-      const dist = Math.abs(d)
-      let x = 0
-      let y = d * cfg.rowH
-      let rot = 0
-      if (R > 0) {
-        const ang = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, d * tiltRad))
-        y = R * Math.sin(ang)
-        x = -mirror * R * (1 - Math.cos(ang)) * cfg.curve
-        rot = (mirror * ang * 180) / Math.PI
-      }
-      el.style.transform = `translate(${x.toFixed(2)}px, calc(${y.toFixed(2)}px - 50%)) rotate(${rot.toFixed(3)}deg)`
-      el.style.opacity = String(Math.max(cfg.minOpacity, 1 - dist * cfg.fade))
-      el.style.filter = cfg.blur > 0 ? `blur(${(dist * cfg.blur).toFixed(2)}px)` : 'none'
-      el.style.setProperty('--ow-p', Math.max(0, 1 - Math.min(dist, 1)).toFixed(4))
-    }
-
-    rafRef.current = settled ? null : requestAnimationFrame(runFrame)
+    positionItems(itemRefs.current, cfg, next)
+    rafRef.current = settled ? null : requestAnimationFrame(tick)
   }, [])
 
   const startLoop = useCallback(() => {
@@ -129,6 +135,7 @@ export default function OptionWheel({
   const applyTarget = useCallback(
     (value, snap) => {
       const cfg = cfgRef.current
+      if (!cfg.count) return
       let v = value
       if (!cfg.loop) v = Math.min(Math.max(v, 0), Math.max(cfg.count - 1, 0))
       if (snap) v = Math.round(v)
@@ -175,7 +182,7 @@ export default function OptionWheel({
   useEffect(() => {
     if (!autoPlay || paused) return
     const id = setInterval(() => {
-      if (dragRef.current || document.hidden) return
+      if (reducedMotion?.matches || dragRef.current || document.hidden) return
       if (performance.now() - lastInputRef.current < autoPlay) return
       const cfg = cfgRef.current
       let next = Math.round(targetRef.current) + 1
@@ -266,7 +273,7 @@ export default function OptionWheel({
       tabIndex={0}
       aria-label="Option wheel"
       className={cn(
-        'relative h-full w-full touch-none overflow-hidden outline-none select-none',
+        'relative h-full w-full touch-none overflow-hidden select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink',
         isDragging ? 'cursor-grabbing' : 'cursor-grab',
         className,
       )}
@@ -288,37 +295,32 @@ export default function OptionWheel({
         const { label, note } = typeof item === 'string' ? { label: item } : item
         const active = selectedIndex === index
         return (
-        <div
-          key={`${label}-${index}`}
-          ref={el => {
-            itemRefs.current[index] = el
-          }}
-          role="option"
-          aria-selected={active}
-          className={cn(
-            'absolute top-1/2 cursor-pointer leading-none whitespace-nowrap will-change-[transform,opacity,filter]',
-            side === 'right' ? 'right-[var(--ow-inset)] origin-right' : 'left-[var(--ow-inset)] origin-left',
-            active ? 'font-medium' : 'font-extralight',
-          )}
-          style={{
-            fontSize: 'var(--ow-font-size)',
-            color:
-              'color-mix(in srgb, var(--ow-active-color) calc(var(--ow-p, 0) * 100%), var(--ow-text-color))',
-          }}
-          onClick={() => handleItemClick(index)}
-        >
-          {note && (
-            <span
-              className={cn(
-                'mr-[0.9em] inline-block align-middle text-[0.3em] font-normal tracking-wide text-[var(--ow-text-color)] uppercase transition-opacity duration-300',
-                active ? 'opacity-100' : 'opacity-0',
-              )}
-            >
-              {note}
-            </span>
-          )}
-          {label}
-        </div>
+          <div
+            key={`${label}-${index}`}
+            ref={el => {
+              itemRefs.current[index] = el
+            }}
+            role="option"
+            aria-selected={active}
+            className={cn(
+              'option-wheel-item absolute top-1/2 cursor-pointer leading-none whitespace-nowrap will-change-[transform,opacity,filter]',
+              side === 'right' ? 'right-[var(--ow-inset)] origin-right' : 'left-[var(--ow-inset)] origin-left',
+              active ? 'font-medium' : 'font-extralight',
+            )}
+            onClick={() => handleItemClick(index)}
+          >
+            {note && (
+              <span
+                className={cn(
+                  'mr-[0.9em] inline-block align-middle text-[0.3em] font-normal tracking-wide text-[var(--ow-text-color)] uppercase transition-opacity duration-300 motion-reduce:transition-none',
+                  active ? 'opacity-100' : 'opacity-0',
+                )}
+              >
+                {note}
+              </span>
+            )}
+            {label}
+          </div>
         )
       })}
     </div>

@@ -10,6 +10,9 @@
 const MAX_ROWS = 120 // answers per registration (a 3-person team is ~25)
 const MAX_LABEL = 200
 const MAX_VALUE = 2000
+const MAX_BYTES = 64 * 1024
+const MAX_COLUMNS = 160
+const MAX_TABS = 100
 
 // Apps Script can't see who is sending, so registrations are limited per email
 // address and in total. Each is { limit, seconds }; CacheService keeps entries
@@ -22,11 +25,18 @@ const RATE = {
 // Optional: slugs that should no longer accept registrations, even from an
 // old copy of the website, e.g. ['genesis-hack-2027'].
 const CLOSED = []
+// Empty keeps registrations closed. Add a slug only when its internal form
+// is enabled in src/features/events/data/events.js and sign-ups are confirmed.
+const ALLOWED_EVENTS = []
 
 function doPost(event) {
+  const body = event && event.postData && event.postData.contents
+  if (typeof body !== 'string' || event.contentLength > MAX_BYTES || body.length > MAX_BYTES) {
+    return reply({ ok: false, error: 'Invalid request' })
+  }
   let data
   try {
-    data = JSON.parse(event.postData.contents)
+    data = JSON.parse(body)
   } catch (error) {
     return reply({ ok: false, error: 'Invalid request' })
   }
@@ -34,17 +44,21 @@ function doPost(event) {
   // Spam bots fill in this hidden field; pretend it worked and save nothing.
   if (data && data.website) return reply({ ok: true })
   if (!isValid(data)) return reply({ ok: false, error: 'Invalid registration' })
-  if (CLOSED.indexOf(data.event) !== -1) return reply({ ok: false, error: 'closed' })
+  if (CLOSED.includes(data.event) || !ALLOWED_EVENTS.includes(data.event)) {
+    return reply({ ok: false, error: 'closed' })
+  }
 
   const lock = LockService.getScriptLock()
   try {
     lock.waitLock(20000)
     // The same registration sent again (a retry) is not added twice.
     const cache = CacheService.getScriptCache()
-    const key = 'registration-' + String(data.id || '').slice(0, 60)
+    // Keep cache keys short even for a long event slug and email address.
+    const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, data.email.toLowerCase())
+    const emailKey = 'email-' + data.event + '-' + Utilities.base64EncodeWebSafe(digest)
+    const key = 'registration-' + emailKey + '-' + data.id
     if (data.id && cache.get(key)) return reply({ ok: true })
 
-    const emailKey = 'email-' + data.event + '-' + data.email.trim().toLowerCase()
     if (!underLimit(cache, emailKey, RATE.email) || !underLimit(cache, 'all', RATE.all)) {
       return reply({ ok: false, error: 'rate_limited' })
     }
@@ -54,7 +68,7 @@ function doPost(event) {
     if (data.id) cache.put(key, '1', 21600)
     return reply({ ok: true })
   } catch (error) {
-    console.error(error)
+    console.error('Failed to save a registration. Check the event tab, column and sheet limits.')
     return reply({ ok: false, error: 'Could not save the registration' })
   } finally {
     lock.releaseLock()
@@ -65,14 +79,20 @@ function doPost(event) {
 // headings this tab hasn't seen yet.
 function appendRegistration(data) {
   const sheet = getSheet(data.event)
+  if (sheet.getLastColumn() > MAX_COLUMNS) throw new Error('Column limit reached')
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String)
+  if (headers[0] !== 'Submitted') throw new Error('Unexpected sheet format')
   const added = []
   data.rows.forEach(function (pair) {
     const label = pair[0].trim()
     if (headers.indexOf(label) === -1 && added.indexOf(label) === -1) added.push(label)
   })
   if (added.length) {
-    sheet.getRange(1, headers.length + 1, 1, added.length).setValues([added]).setFontWeight('bold')
+    const total = headers.length + added.length
+    if (total > MAX_COLUMNS) throw new Error('Column limit reached')
+    const width = sheet.getMaxColumns()
+    if (total > width) sheet.insertColumnsAfter(width, total - width)
+    sheet.getRange(1, headers.length + 1, 1, added.length).setNumberFormat('@').setValues([added]).setFontWeight('bold')
   }
   const all = headers.concat(added)
   const row = all.map(function () {
@@ -98,21 +118,27 @@ function underLimit(cache, name, rate) {
 
 function isValid(data) {
   if (!data || typeof data.event !== 'string' || !/^[a-z0-9-]{1,60}$/.test(data.event)) return false
-  if (typeof data.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) || data.email.length > 200) {
+  if (data.id !== undefined && (typeof data.id !== 'string' || !/^[a-zA-Z0-9_-]{1,60}$/.test(data.id))) return false
+  if (typeof data.email !== 'string' || data.email.length > 200 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(data.email)) {
     return false
   }
   if (!Array.isArray(data.rows) || data.rows.length === 0 || data.rows.length > MAX_ROWS) return false
-  return data.rows.every(function (pair) {
-    return (
-      Array.isArray(pair) &&
-      typeof pair[0] === 'string' &&
-      pair[0].trim() !== '' &&
-      pair[0].length <= MAX_LABEL &&
-      pair[0] !== 'Submitted' &&
-      typeof pair[1] === 'string' &&
-      pair[1].length <= MAX_VALUE
-    )
+  const labels = new Set(['submitted'])
+  let hasEmail = false
+  const valid = data.rows.every(function (pair) {
+    if (!Array.isArray(pair) || pair.length !== 2) return false
+    if (typeof pair[0] !== 'string' || pair[0].length > MAX_LABEL || /\p{Cc}/u.test(pair[0])) return false
+    // Headings are also untrusted cell contents. Refuse formulas, reserved
+    // columns and collisions before any sheet is created or changed.
+    const label = pair[0].normalize('NFKC').trim().toLowerCase()
+    if (!label || /^[=+@'-]/.test(label) || labels.has(label)) return false
+    labels.add(label)
+    const value = pair[1]
+    if (typeof value !== 'string' || value.length > MAX_VALUE || /\p{Cc}/u.test(value.replace(/[\r\n\t]/g, ''))) return false
+    if (value.trim().toLowerCase() === data.email.toLowerCase()) hasEmail = true
+    return true
   })
+  return valid && hasEmail
 }
 
 // The leading apostrophe (hidden in the sheet) keeps answers as plain text, so
@@ -123,7 +149,11 @@ function asText(value) {
 
 function getSheet(slug) {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet()
-  const sheet = spreadsheet.getSheetByName(slug) || spreadsheet.insertSheet(slug)
+  let sheet = spreadsheet.getSheetByName(slug)
+  if (!sheet) {
+    if (spreadsheet.getSheets().length >= MAX_TABS) throw new Error('Sheet limit reached')
+    sheet = spreadsheet.insertSheet(slug)
+  }
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['Submitted'])
     sheet.getRange(1, 1).setFontWeight('bold')

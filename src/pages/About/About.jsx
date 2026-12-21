@@ -2,46 +2,33 @@ import { useRef } from 'react'
 
 import AwsLogo from '@/components/common/AwsLogo'
 import PageLayout from '@/components/layout/PageLayout'
+import { CLUB_STATEMENT, PILLARS } from '@/config/club'
+import { upcomingEvents } from '@/features/events/eventUtils'
+import { departments } from '@/features/team/data/departments'
 import useReveal from '@/hooks/useReveal'
 
-// Draft copy: replace with the club's own mission, story and numbers.
-const PILLARS = [
-  {
-    title: 'Learn the cloud',
-    body: 'Get hands-on with AWS alongside fellow students, from your first account to your first deploy.',
-  },
-  {
-    title: 'Build together',
-    body: 'Turn what you learn into real projects with teammates who are learning the same things.',
-  },
-  {
-    title: 'Grow your path',
-    body: 'Pick up the skills and connections that carry into internships, certifications and tech careers.',
-  },
-]
-
-const STATS = [
-  { value: '18', label: 'Members' },
-  { value: 'soon', label: 'Workshops run' },
-  { value: 'soon', label: 'Events this year' },
-  { value: 'soon', label: 'Projects shipped' },
-]
+// Count the public directory, not the club's general membership.
+const officers = new Set(departments.flatMap(team => [team.lead, ...team.members]))
 
 export default function About() {
   const root = useRef(null)
   useReveal(root)
+  const stats = [
+    { value: officers.size, label: 'Officers' },
+    { value: departments.length, label: 'Teams' },
+    { value: upcomingEvents().length, label: 'Upcoming events' },
+  ]
 
   return (
     <PageLayout title="About Genesis">
-      <div ref={root} className="px-4 py-24 sm:px-10 sm:py-36 lg:px-16">
+      <div ref={root} className="page-gutters py-24 sm:py-36">
         {/* Mission, with the AWS logo beside it. */}
         <div className="grid items-start gap-14 lg:grid-cols-[minmax(0,1fr)_min(42rem,45vw)] lg:gap-20">
-          <div data-reveal className="w-[min(45vw,14rem)] text-[#232f3e]">
+          <div data-reveal className="w-[min(45vw,14rem)] text-aws-ink">
             <AwsLogo className="h-auto w-full" />
           </div>
           <p data-reveal className="type-statement">
-            Genesis is where students of Tarlac State University start building in the cloud, learning AWS side by
-            side and shipping real things together.
+            {CLUB_STATEMENT}
           </p>
         </div>
 
@@ -69,7 +56,7 @@ export default function About() {
               data-reveal
               className="grid gap-6 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_min(42rem,45vw)] lg:gap-20"
             >
-              <p className="type-label text-ink/55">No.{i + 1}</p>
+              <p className="type-label text-ink/55">No.{String(i + 1).padStart(2, '0')}</p>
               <div>
                 <h2 className="type-h2">{pillar.title}</h2>
                 <p className="type-body mt-6 max-w-[40ch] text-ink/60">{pillar.body}</p>
@@ -78,16 +65,15 @@ export default function About() {
           ))}
         </ul>
 
-        {/* In numbers (placeholder figures). */}
         <div className="pt-12">
           <p data-reveal className="type-label text-ink/55">
             In numbers
           </p>
-          <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-14 lg:grid-cols-4">
-            {STATS.map(stat => (
-              <div key={stat.label} data-reveal>
+          <dl className="mt-12 grid grid-cols-3 gap-4 sm:gap-8">
+            {stats.map(stat => (
+              <div key={stat.label} data-reveal className="flex flex-col gap-3">
                 <dt className="type-label order-2 text-ink/55">{stat.label}</dt>
-                <dd className="type-h1 mt-3 tabular-nums">{stat.value}</dd>
+                <dd className="type-h1 tabular-nums">{String(stat.value).padStart(2, '0')}</dd>
               </div>
             ))}
           </dl>

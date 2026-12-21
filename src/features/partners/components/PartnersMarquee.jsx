@@ -1,33 +1,4 @@
-import amazon from '@/assets/images/partners/amazon.svg'
-import github from '@/assets/images/partners/github.svg'
-import google from '@/assets/images/partners/google.svg'
-import ibm from '@/assets/images/partners/ibm.svg'
-import intel from '@/assets/images/partners/intel.svg'
-import meta from '@/assets/images/partners/meta.svg'
-import microsoft from '@/assets/images/partners/microsoft.svg'
-import netflix from '@/assets/images/partners/netflix.svg'
-import nvidia from '@/assets/images/partners/nvidia.svg'
-import samsung from '@/assets/images/partners/samsung.svg'
-import spotify from '@/assets/images/partners/spotify.svg'
-import stripe from '@/assets/images/partners/stripe.svg'
-
-// Placeholder partner wordmarks (well-known brands, SVGs from Wikimedia Commons).
-// Swap these for the club's real partners. `scale` evens out logos whose
-// artwork is visually smaller or larger than the rest at the same height.
-const PARTNERS = [
-  { name: 'Google', src: google },
-  { name: 'Microsoft', src: microsoft },
-  { name: 'Amazon', src: amazon, scale: 1.1 },
-  { name: 'Meta', src: meta },
-  { name: 'Netflix', src: netflix, scale: 0.85 },
-  { name: 'Spotify', src: spotify },
-  { name: 'NVIDIA', src: nvidia, scale: 0.8 },
-  { name: 'GitHub', src: github, scale: 0.9 },
-  { name: 'Stripe', src: stripe, scale: 1.2 },
-  { name: 'Intel', src: intel, scale: 1.2 },
-  { name: 'IBM', src: ibm },
-  { name: 'Samsung', src: samsung, scale: 1.5 },
-]
+import { PARTNERS } from '../partners'
 
 // Every wordmark is flattened to one colour so the strip reads as one set:
 // white for dark backgrounds, or near-black ink for light ones.
@@ -38,15 +9,17 @@ const TONES = {
 
 function LogoRow({ hidden = false, tone }) {
   return (
-    <ul className="flex shrink-0 items-center gap-16 pr-16 sm:gap-24 sm:pr-24" aria-hidden={hidden || undefined}>
+    <ul className="flex shrink-0 items-center gap-16 pr-16 aria-hidden:pointer-events-none sm:gap-24 sm:pr-24" aria-hidden={hidden || undefined}>
       {PARTNERS.map(partner => (
         <li key={partner.name} className="flex h-7 shrink-0 items-center sm:h-9">
           <img
             src={partner.src}
+            width={partner.width}
+            height={partner.height}
             alt={hidden ? '' : partner.name}
             draggable="false"
-            style={{ height: `${(partner.scale ?? 1) * 100}%` }}
-            className={`w-auto transition-opacity duration-300 ${TONES[tone]}`}
+            style={{ '--logo-scale': partner.scale ?? 1 }}
+            className={`partner-logo w-auto transition-opacity duration-300 ${TONES[tone]}`}
           />
         </li>
       ))}
@@ -54,18 +27,28 @@ function LogoRow({ hidden = false, tone }) {
   )
 }
 
-// Logos scroll right to left in an endless loop. The row is rendered twice side
-// by side and the track slides by exactly one row's width, so the seam never shows.
+// Load the small SVGs together so offscreen logos are ready as the track moves.
+// Two identical rows let the track loop by one row without a visible seam.
 // tone: "light" (white logos, for dark backgrounds) or "dark" (ink logos, for light ones).
 export default function PartnersMarquee({ tone = 'light' }) {
+  if (!PARTNERS.length) return null
+
   return (
-    // Vertical padding leaves room for logos scaled taller than the row, so the
-    // horizontal clipping doesn't cut off their tops and bottoms.
-    <div className="partners-marquee relative overflow-hidden py-6">
-      <div className="partners-marquee-track flex w-max">
-        <LogoRow tone={tone} />
-        <LogoRow hidden tone={tone} />
+    <section id="partners" aria-labelledby="partners-title" className="pt-24 sm:pt-36">
+      <div className="page-gutters flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <h2 id="partners-title" className="type-h2">
+          Our <span className="text-genesis-gradient type-accent">Partners</span>
+        </h2>
+        <p className="type-body max-w-[32ch] text-ink/60 sm:pb-2">
+          The companies and communities helping Genesis bring the cloud to campus.
+        </p>
       </div>
-    </div>
+      <div className="partners-marquee relative mt-10 overflow-hidden py-6 sm:mt-16">
+        <div className="partners-marquee-track flex w-max">
+          <LogoRow tone={tone} />
+          <LogoRow hidden tone={tone} />
+        </div>
+      </div>
+    </section>
   )
 }

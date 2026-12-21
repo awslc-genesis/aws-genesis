@@ -15,10 +15,10 @@ Planned domain: **aws-genesis.com** (deployed on Vercel).
 
 ## Getting started
 
-Requires **Node.js 20.19+** (22 LTS recommended) and **Git**.
+Requires **Node.js 20.19.x or 22.12+** and **Git**.
 
 ```bash
-git clone https://github.com/<org-or-user>/aws-genesis.git
+git clone https://github.com/awslc-genesis/aws-genesis.git
 cd aws-genesis
 npm install
 npm run dev
@@ -32,6 +32,7 @@ Open http://localhost:5173.
 | `npm run build`   | Build for production into `dist` |
 | `npm run preview` | Preview the production build     |
 | `npm run lint`    | Lint the code                    |
+| `npm test`        | Run offline form checks          |
 
 ## Project structure
 
@@ -42,17 +43,17 @@ src/
   components/
     animations/             React Bits effects (DitherClouds, TiltedCard, ...)
     common/                 small shared pieces (AwsLogo, SplitWords, TransitionLink)
-    layout/                 site chrome (Navbar, Footer, PageLayout, PageTransition, ScrollCursor)
+    layout/                 site chrome (Navbar, Footer, PageLayout, PageTransition)
     ui/                     shadcn/ui components
   features/                 sections grouped by topic, each with components/ and an index.js
-    events/  join/  partners/  team/
+    contact/  events/  join/  partners/  team/
   pages/                    one folder per page (Home/Home.jsx, Home/index.js)
   routes/AppRoutes.jsx      every page and its URL
   hooks/                    shared hooks (useReveal)
   utils/                    helpers (cn, motion, pageReveal)
   config/                   site data (navigation links)
   styles/index.css          Tailwind, theme colours and global styles
-  App.jsx                   app shell: page transition, routes, cursor
+  App.jsx                   route outlet and page transitions
   main.jsx                  app entry
 ```
 
@@ -61,9 +62,27 @@ that re-exports it, so imports stay short: `import Navbar from '@/components/lay
 
 - Import from `src` with the `@/` alias: `import PageLayout from '@/components/layout/PageLayout'`
 - The Join form saves to Google Sheets; set it up with [integrations/google-sheets](integrations/google-sheets/README.md)
-- Add a page: create `src/pages/About/About.jsx` and `src/pages/About/index.js`, then add `<Route path="/about" element={<About />} />` in `src/routes/AppRoutes.jsx`
+- Add a page: create `src/pages/About/About.jsx` and `src/pages/About/index.js`, then register it in the `createBrowserRouter` children in `src/routes/AppRoutes.jsx`. Add its menu link in `src/config/navigation.js` if needed.
 - Add a shadcn component: `npx shadcn@latest add card` (it lands in `src/components/ui`)
 - Add a React Bits component: `npx shadcn@latest add @react-bits/<Name>-JS-CSS` lands it in `src/components`; move it into `src/components/animations/<Name>/` with an `index.js`
+
+## Updating club content
+
+- Edit public profiles in `src/features/team/data/people.js` and team membership in
+  `departments.js` beside it. Missing portraits fall back to initials. Keep
+  personal emails, phone numbers and emergency contacts out of these files.
+- Department links use `/team/:department`. Open teams link to
+  `/join?department=slug`. Follow the [recruitment instructions](integrations/google-sheets/README.md#opening-and-closing-recruitment)
+  to update both the site and the Apps Script that accepts applications.
+- The partner logo list lives in `src/features/partners/partners.js`. Provide
+  dimensions at the original aspect ratio and use `scale` for optical sizing.
+  Update the credit comment in `index.html` with each brand and source URL.
+- Edit `src/features/events/data/events.js` for event listings. Add any new
+  internal registration slug to `ALLOWED_EVENTS` in `Registrations.gs`.
+- `src/config/contact.js` supplies the public contact address and the default
+  email recipient. Server settings are documented in `.env.example`.
+- Run `npm test` for the local form checks. They use simulated services.
+  The dev server uses actual configured services when a valid form is sent.
 
 ## Collaborating with Git
 

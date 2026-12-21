@@ -1,15 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 import { markCovered, markRevealed } from '@/utils/pageReveal'
+import { TransitionContext } from './context'
 
 gsap.registerPlugin(ScrollTrigger)
-
-const TransitionContext = createContext({ go: () => {} })
-
-export const usePageTransition = () => useContext(TransitionContext)
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -38,7 +35,7 @@ export default function PageTransition({ children }) {
   const go = useCallback(
     async to => {
       if (busy.current) return
-      if (to === location.pathname) {
+      if (to === location.pathname + location.search + location.hash) {
         window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
         return
       }
@@ -51,7 +48,7 @@ export default function PageTransition({ children }) {
         .to(curtain.current, { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0 : 0.7, ease: 'expo.inOut' })
 
       markCovered()
-      navigate(to)
+      await navigate(to)
       // Instant, so the refresh below measures the new page from the top.
       window.scrollTo({ top: 0, behavior: 'instant' })
       await nextPaint()
@@ -64,8 +61,21 @@ export default function PageTransition({ children }) {
       setPhase('idle')
       busy.current = false
     },
-    [location.pathname, navigate],
+    [location, navigate],
   )
+
+  // A direct URL such as /#partners can load before the lazy route has
+  // mounted its anchor. Wait for the page layout before positioning it.
+  useEffect(() => {
+    if (!location.hash) return
+    const target = document.getElementById(location.hash.slice(1))
+    if (!target) return
+    let cancelled = false
+    Promise.all([nextPaint(), document.fonts?.ready]).then(() => {
+      if (!cancelled) target.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+    return () => { cancelled = true }
+  }, [location.hash, location.pathname])
 
   // In-page links (href="#events" and the like) glide to their target. Done
   // here rather than with CSS `scroll-behavior: smooth`, which would also
@@ -100,13 +110,12 @@ export default function PageTransition({ children }) {
       <div
         ref={curtain}
         aria-hidden={phase === 'idle'}
-        style={{ clipPath: 'inset(100% 0% 0% 0%)' }}
-        className={`fixed inset-0 z-[90] flex flex-col bg-ink text-paper ${phase === 'idle' ? 'pointer-events-none invisible' : ''}`}
+        className={`page-curtain fixed inset-0 z-[90] flex flex-col bg-ink text-paper ${phase === 'idle' ? 'pointer-events-none invisible' : ''}`}
       >
         {/* Warm glow from the bottom edge, the site's ember palette. */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(90%_55%_at_50%_120%,rgb(249_115_22/0.45)_0%,rgb(110_36_6/0.35)_45%,transparent_75%)]"
+          className="ember-glow absolute inset-0"
         />
 
       </div>

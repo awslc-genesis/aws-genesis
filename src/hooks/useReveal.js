@@ -14,7 +14,8 @@ export default function useReveal(scope) {
         gsap.utils.toArray('[data-reveal]').forEach(element => {
           gsap.from(element, {
             y: 50,
-            autoAlpha: 0,
+            // Keep offscreen links reachable by keyboard as the user tabs down.
+            opacity: 0,
             duration: 1.1,
             ease: 'expo.out',
             scrollTrigger: { trigger: element, start: 'top 88%', toggleActions: 'play none none reverse' },

@@ -1,1 +1,1 @@
-export { Choices, Field, CHOICE_CLASS, INPUT_CLASS } from './FormFields'
+export { Choices, Field, FieldError, CHOICE_CLASS, INPUT_CLASS } from './FormFields'

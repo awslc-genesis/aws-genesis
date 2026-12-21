@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowUpRight } from 'lucide-react'
 import TransitionLink from '@/components/common/TransitionLink'
 import PageLayout from '@/components/layout/PageLayout'
 import {
+  EventArtwork,
   EventBadge,
   RegistrationForm,
   findEvent,
@@ -24,24 +25,27 @@ const longDate = value => DATE.format(new Date(`${value}T00:00:00Z`))
 export default function EventDetail() {
   const { slug } = useParams()
   const event = findEvent(slug)
+  return event ? <EventPage key={event.slug} event={event} /> : <NotFound />
+}
+
+function EventPage({ event }) {
   const root = useRef(null)
   useReveal(root)
 
-  if (!event) return <NotFound />
-
   const status = statusOf(event)
   const reg = registrationState(event)
+  const photo = photoOf(event)
   const facts = [
-    { label: 'Date', value: formatDates(event) },
+    { label: 'Date', value: event.date ? formatDates(event) : 'TBA' },
     event.time && { label: 'Time', value: event.time },
-    { label: 'Place', value: event.place },
+    { label: 'Venue', value: event.place || 'TBA' },
     event.mode && { label: 'Format', value: event.mode },
     ...(event.details ?? []),
   ].filter(Boolean)
 
   return (
     <PageLayout title={event.title}>
-      <div ref={root} className="px-4 pt-12 pb-24 sm:px-10 sm:pt-16 sm:pb-36 lg:px-16">
+      <div ref={root} className="page-gutters pt-12 pb-24 sm:pt-16 sm:pb-36">
         <TransitionLink
           to="/events"
           className="type-small inline-flex items-center gap-2 rounded-sm text-ink/60 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
@@ -55,9 +59,9 @@ export default function EventDetail() {
               <p className="type-label text-ink/55">{event.type}</p>
               <EventBadge event={event} />
             </div>
-            <h2 className="type-display mt-5">{event.title}</h2>
+            <h2 className="type-display mt-5 text-balance [overflow-wrap:anywhere]">{event.title}</h2>
             <p className="type-lede mt-6 max-w-[48ch] text-ink/70">
-              {formatDates(event)} · {event.place}
+              {[formatDates(event), event.place].filter(Boolean).join(' · ')}
             </p>
             {reg === 'open' && (
               <div className="mt-8 flex flex-wrap gap-2">
@@ -74,11 +78,17 @@ export default function EventDetail() {
             )}
           </div>
           <div className="aspect-[3/2] overflow-hidden bg-ink/5">
-            <img
-              src={photoOf(event)}
-              alt=""
-              className={status === 'past' ? 'size-full object-cover grayscale' : 'size-full object-cover'}
-            />
+            {photo ? (
+              <img
+                src={photo}
+                width={event.photoWidth}
+                height={event.photoHeight}
+                alt=""
+                className={status === 'past' ? 'size-full object-cover grayscale' : 'size-full object-cover'}
+              />
+            ) : (
+              <EventArtwork kind={event.artwork} />
+            )}
           </div>
         </header>
 
@@ -129,7 +139,7 @@ export default function EventDetail() {
               </h2>
               {reg === 'open' && (
                 <p className="type-body mt-3 max-w-[40ch] text-ink/60">
-                  {event.registration.note ?? 'Takes a few minutes. You’ll get the details by email.'}
+                  {event.registration.note ?? 'Fill in your details and review them before you register.'}
                   {event.registration.closes && ` Closes ${longDate(event.registration.closes)}.`}
                 </p>
               )}

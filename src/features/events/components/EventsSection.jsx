@@ -1,196 +1,137 @@
-import { useRef } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { useGSAP } from '@gsap/react'
 import { ArrowUpRight } from 'lucide-react'
 
 import TiltedCard, { TiltedCardLayer } from '@/components/animations/TiltedCard'
-import { FREE, PINNED, viewportHeight } from '@/utils/motion'
 import TransitionLink from '@/components/common/TransitionLink'
 import { cn } from '@/utils/cn'
 
 import { formatDates, latestEvents, photoOf } from '../eventUtils'
+import EventArtwork from './EventArtwork'
 import EventBadge from './EventBadge'
 import TicketStub from './TicketStub'
+import useEventStrip from './useEventStrip'
 
-gsap.registerPlugin(ScrollTrigger, useGSAP)
-
-// The home page shows up to three events: upcoming (and ongoing) ones soonest
+// The home page shows up to six events: upcoming (and ongoing) ones soonest
 // first, topped up with the most recent past ones when fewer are coming up.
 // Edit events in ../data/events.js; this strip and the Events page both read it.
-const EVENTS = latestEvents(3)
+const EVENTS = latestEvents()
 
-function EventCard({ event }) {
+function TicketFace({ event, photo }) {
+  return (
+    <>
+      {!photo && <EventArtwork kind={event.artwork} className="event-ticket-art" />}
+      <TiltedCardLayer depth={20}>
+        <EventBadge
+          event={event}
+          className={cn('absolute top-4 left-4', !photo && 'bg-paper/10 text-paper')}
+        />
+      </TiltedCardLayer>
+      <TiltedCardLayer depth={30} className={photo ? 'mix-blend-difference' : ''}>
+        <h3 className="type-h3 absolute right-6 bottom-5 left-6 text-white sm:bottom-6 sm:left-7">
+          {event.shortTitle || event.title}
+        </h3>
+      </TiltedCardLayer>
+    </>
+  )
+}
+
+function EventCard({ event, mode }) {
+  const photo = photoOf(event)
+  const isStatic = mode === 'static'
+  const face = <TicketFace event={event} photo={photo} />
 
   return (
     <li
-      // Width follows the screen's height on wide screens, so a card plus its
-      // caption always fits vertically; on phones it fills most of the width.
-      className="relative w-[min(90vw,52svh)] shrink-0 self-center text-ink"
+      className={cn(
+        'relative shrink-0 self-center text-ink',
+        mode === 'pinned' && 'w-[min(90vw,52svh)]',
+        mode === 'free' && 'w-[min(85vw,28rem)] snap-center',
+        isStatic && 'w-full',
+      )}
     >
-      {/* Landscape photo as a React Bits TiltedCard: it tilts toward the
-          pointer (no glare), the title floats on a parallax layer, and a
-          click flips it over to the event's summary. Black and white until
-          hovered (see .event-tilt in styles/index.css). */}
-      <div className="aspect-[3/2]">
-        <TiltedCard
-          className="event-tilt"
-          imageSrc={photoOf(event)}
-          altText={event.title}
-          captionText={event.title}
-          containerHeight="100%"
-          containerWidth="100%"
-          imageHeight="100%"
-          imageWidth="100%"
-          radius={0}
-          rotateAmplitude={12}
-          scaleOnHover={1.05}
-          glare={0}
-          shadow={0.2}
-          backContent={
-            <div className="flex size-full flex-col justify-between bg-ink p-6 text-paper sm:p-8">
-              <p className="type-label text-paper/55">
-                {formatDates(event)} · {event.place}
-              </p>
-              <p className="type-body max-w-[36ch] text-paper/80">{event.summary}</p>
-              <p className="type-label text-paper/55">Click to flip back</p>
-            </div>
-          }
-        >
-          {/* Blended so the title inverts against the photo: dark on light
-              photos, white on dark ones. */}
-          <TiltedCardLayer depth={20}>
-            <EventBadge event={event} className="absolute top-4 left-4" />
-          </TiltedCardLayer>
-          <TiltedCardLayer depth={30} className="mix-blend-difference">
-            <h3 className="type-h3 absolute right-6 bottom-5 left-6 text-white sm:bottom-6 sm:left-7">
-              {event.title}
-            </h3>
-          </TiltedCardLayer>
-        </TiltedCard>
-      </div>
+      {!isStatic && (
+        <div className="aspect-[3/2]">
+          <TiltedCard
+            className="event-tilt"
+            imageSrc={photo}
+            intrinsicWidth={event.photoWidth}
+            intrinsicHeight={event.photoHeight}
+            altText=""
+            captionText={event.title}
+            containerHeight="100%"
+            containerWidth="100%"
+            imageHeight="100%"
+            imageWidth="100%"
+            radius={0}
+            rotateAmplitude={12}
+            scaleOnHover={1.05}
+            gyroscope={false}
+            glare={0}
+            shadow={0.2}
+            backContent={
+              <div className="flex size-full flex-col justify-between bg-ink p-4 text-paper sm:p-6 lg:p-8">
+                <p className="type-label text-paper/55">
+                  {[formatDates(event), event.place].filter(Boolean).join(' · ')}
+                </p>
+                <p className="type-body max-w-[36ch] text-paper/80">{event.summary}</p>
+                <p className="type-label text-paper/55">Flip back</p>
+              </div>
+            }
+          >
+            {face}
+          </TiltedCard>
+        </div>
+      )}
 
-      {/* Ticket stub under the card, linking to the event's page. */}
+      {/* In reduced motion, link the entire ticket instead of flipping it. */}
       <TransitionLink
         to={`/events/${event.slug}`}
-        aria-label={`Check it out: ${event.title}`}
-        className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+        aria-label={`View event: ${event.title}`}
+        className={cn(
+          'block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink',
+          !isStatic && 'group',
+        )}
       >
+        {isStatic && (
+          <div className="relative aspect-[3/2]">
+            {photo && (
+              <img
+                src={photo}
+                width={event.photoWidth}
+                height={event.photoHeight}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover grayscale"
+              />
+            )}
+            {face}
+          </div>
+        )}
         <TicketStub event={event} />
       </TransitionLink>
     </li>
   )
 }
 
-// Latest events: a full-width strip that sticks to the screen while the page
-// scrolls, moving the cards sideways instead. The outer block is made as tall
-// as the sideways distance (so vertical scroll maps 1:1 onto it) plus a short
-// hold at the end. On phones and tablets it also snaps: when you stop
-// scrolling, the strip glides to the nearest card, centred on screen.
 export default function EventsSection({ className }) {
-  const root = useRef(null)
-  const track = useRef(null)
-
-  useGSAP(
-    () => {
-      gsap.matchMedia().add({ desktop: PINNED, touch: FREE }, context => {
-        const { touch } = context.conditions
-        const section = root.current
-        const row = track.current
-        const distance = () => Math.max(0, row.scrollWidth - window.innerWidth)
-        // Extra scroll before the cards start moving, so the first card can be
-        // seen while the strip holds still...
-        const lead = () => viewportHeight() * (touch ? 0.25 : 0.5)
-        // ...and after the last card arrives, so the strip rests with every
-        // event in view before the page moves on to the next section.
-        const hold = () => viewportHeight() * (touch ? 0.35 : 0.6)
-
-        // Re-measured on every refresh (resize, font load) before triggers recalc.
-        const setHeight = () => {
-          section.style.height = `${viewportHeight() + lead() + distance() + hold()}px`
-        }
-        setHeight()
-        ScrollTrigger.addEventListener('refreshInit', setHeight)
-
-        // Where the strip's progress (0 to 1) has each card centred on screen,
-        // clamped to the ends; used for snapping on touch screens.
-        const cardStops = () => {
-          const total = distance()
-          if (!total) return [0]
-          return [...row.children].map(card => {
-            const centred = card.offsetLeft + card.offsetWidth / 2 - window.innerWidth / 2
-            return Math.min(1, Math.max(0, centred / total))
-          })
-        }
-
-        // The strip sticks at the top, holds for `lead`, slides over `distance`,
-        // then holds again for the rest of the block.
-        gsap.to(row, {
-          x: () => -distance(),
-          ease: 'none',
-          scrollTrigger: {
-            trigger: section,
-            start: () => `top top-=${lead()}`,
-            end: () => `+=${distance()}`,
-            scrub: touch ? 0.3 : 0.5,
-            invalidateOnRefresh: true,
-            snap: touch
-              ? { snapTo: value => gsap.utils.snap(cardStops(), value), duration: { min: 0.25, max: 0.6 }, delay: 0.08, ease: 'power2.inOut' }
-              : false,
-          },
-        })
-
-        // This block's height pushes down everything after it, so whenever the
-        // row's width changes (cards added or removed, a hot reload, a resize)
-        // every scroll trigger is re-measured: this block's height, the pinned
-        // About panel and the black section's cover. Otherwise they keep stale
-        // positions and the next section slides up over the strip too early.
-        let lastWidth = row.scrollWidth
-        let timer = setTimeout(() => ScrollTrigger.refresh(), 50)
-        const observer = new ResizeObserver(() => {
-          if (row.scrollWidth === lastWidth) return
-          lastWidth = row.scrollWidth
-          clearTimeout(timer)
-          timer = setTimeout(() => ScrollTrigger.refresh(), 50)
-        })
-        observer.observe(row)
-
-        return () => {
-          clearTimeout(timer)
-          observer.disconnect()
-          ScrollTrigger.removeEventListener('refreshInit', setHeight)
-          section.style.height = ''
-        }
-      })
-    },
-    // Rebuilt when the event list changes (including on a hot reload), so the
-    // height and scroll distance always match the cards on screen.
-    { scope: root, dependencies: [EVENTS], revertOnUpdate: true },
-  )
+  const { root, track, mode } = useEventStrip(EVENTS)
 
   return (
     <section
       ref={root}
       id="events"
       aria-labelledby="events-title"
-      className={cn('relative h-[300svh]', className)}
+      className={cn('relative', mode !== 'pinned' && 'scroll-mt-24', className)}
     >
-      <div className="sticky top-0 flex h-svh flex-col overflow-hidden pt-24 pb-8 sm:pt-28 sm:pb-10">
-        <div className="flex items-end justify-between gap-6 px-4 sm:px-10 lg:px-16">
-          <h2
-            id="events-title"
-            className="type-h2"
-          >
-            Latest{' '}
-            <span className="text-genesis-gradient type-accent">
-              Events
-            </span>
+      <div className={mode === 'pinned' ? 'sticky top-0 flex h-svh flex-col overflow-hidden pt-28 pb-10' : undefined}>
+        <div className="page-gutters flex items-end justify-between gap-6">
+          <h2 id="events-title" className="type-h2">
+            Latest <span className="text-genesis-gradient type-accent">Events</span>
           </h2>
           <div className="flex flex-col items-end gap-4 pb-2">
             <p className="type-body hidden max-w-[32ch] text-right text-ink/60 sm:block">
-              Hackathons, webinars and talks where Genesis members learn and build together.
+              Meet the club, practice new skills and build your first AWS project.
             </p>
-            <TransitionLink to="/events" className="btn btn-quiet -mr-3 h-10">
+            <TransitionLink to="/events" className="btn btn-quiet -mr-3 pinned:h-10">
               All events <ArrowUpRight aria-hidden="true" />
             </TransitionLink>
           </div>
@@ -198,13 +139,15 @@ export default function EventsSection({ className }) {
 
         <ul
           ref={track}
-          // mx-auto centres the row when every card fits on screen; when it is
-          // wider than the screen, auto margins collapse to 0 and it starts at
-          // the left edge so the sideways scroll still reaches every card.
-          className="mx-auto mt-8 flex min-h-0 w-max flex-1 gap-8 px-4 will-change-transform sm:mt-10 sm:gap-12 sm:px-10 lg:gap-20 lg:px-16"
+          className={cn(
+            'page-gutters mt-8 sm:mt-10',
+            mode === 'pinned' && 'mx-auto flex min-h-0 w-max flex-1 gap-20 will-change-transform',
+            mode === 'free' && 'flex snap-x snap-proximity gap-4 overflow-x-auto py-6 sm:gap-12',
+            mode === 'static' && 'grid gap-8 sm:grid-cols-2 lg:grid-cols-3',
+          )}
         >
           {EVENTS.map(event => (
-            <EventCard key={event.slug} event={event} />
+            <EventCard key={event.slug} event={event} mode={mode} />
           ))}
         </ul>
       </div>

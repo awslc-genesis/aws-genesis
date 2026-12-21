@@ -1,13 +1,31 @@
-import PageLayout from '@/components/layout/PageLayout'
+import { useRef } from 'react'
 
-// Team page: intentionally empty for now, waiting on a new design. The route,
-// menu bar, screen-reader title and footer still work, so links to /team keep
-// landing here. The blank area keeps the page a screen tall.
-// (The home page's Meet the Team rows live in features/team.)
+import PageLayout from '@/components/layout/PageLayout'
+import DepartmentCard from '@/features/team/components/DepartmentCard'
+import { departments } from '@/features/team/data/departments'
+import useReveal from '@/hooks/useReveal'
+
 export default function Team() {
+  const root = useRef(null)
+  useReveal(root)
+
   return (
-    <PageLayout title="Meet the Team">
-      <div className="min-h-[60svh]" />
+    <PageLayout title="Meet the team">
+      <div ref={root} className="page-gutters pt-12 pb-24 sm:pt-20 sm:pb-36">
+        <header data-reveal className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="type-display">
+            Meet the <span className="text-genesis-gradient type-accent">team.</span>
+          </h2>
+          <p className="type-lede max-w-[40ch] text-ink/70 lg:pb-1">
+            Get to know the students behind Genesis. Explore each department and see how you can get involved.
+          </p>
+        </header>
+        <ul className="mt-10 grid gap-x-6 gap-y-14 sm:mt-16 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-20">
+          {departments.map((department, index) => (
+            <DepartmentCard key={department.slug} department={department} index={index} />
+          ))}
+        </ul>
+      </div>
     </PageLayout>
   )
 }

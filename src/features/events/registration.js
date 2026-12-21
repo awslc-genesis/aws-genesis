@@ -74,10 +74,11 @@ export function toRows(form, values) {
   return rows
 }
 
-// The registrant's email: the first email question, or member 1's.
+// Select the contact from the questions actually submitted. A user can
+// change an earlier answer and hide a previously filled email field.
 function contactEmail(form, values) {
   for (const step of form) {
-    for (const field of step.fields) {
+    for (const field of visibleFields(step, values)) {
       if (field.type === 'email' && values[field.name]) return values[field.name].trim()
       if (field.type === 'members') {
         const sub = field.fields.find(f => f.type === 'email')
@@ -95,9 +96,12 @@ const ENDPOINT = import.meta.env.VITE_EVENTS_SHEET_URL
 
 // Sends one registration to the sheet. Throws when it was not saved.
 export async function submitRegistration({ event, form, values, id, website }) {
+  if (website) return
   if (!ENDPOINT) throw new Error('VITE_EVENTS_SHEET_URL is not set')
   const response = await fetch(ENDPOINT, {
     method: 'POST',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
     // Plain text on purpose: Apps Script can't answer the extra permission
     // request browsers send ahead of application/json.
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -111,6 +115,8 @@ export async function submitRegistration({ event, form, values, id, website }) {
     }),
     signal: AbortSignal.timeout(30_000),
   })
-  const result = await response.json()
-  if (!result.ok) throw new Error(result.error || 'The registration was not saved')
+  const result = await response.json().catch(() => null)
+  if (response.status === 429 || result?.error === 'rate_limited') throw new Error('rate_limited')
+  if (result?.error === 'closed') throw new Error('closed')
+  if (!response.ok || result?.ok !== true) throw new Error('The registration was not saved')
 }
