@@ -15,7 +15,7 @@ Planned domain: **aws-genesis.com** (deployed on Vercel).
 
 ## Getting started
 
-Requires **Node.js 20.19.x or 22.12+** and **Git**.
+Requires **Node.js 22.22 or newer** and **Git**.
 
 ```bash
 git clone https://github.com/awslc-genesis/aws-genesis.git
@@ -48,7 +48,7 @@ src/
   features/                 sections grouped by topic, each with components/ and an index.js
     contact/  events/  join/  partners/  team/
   pages/                    one folder per page (Home/Home.jsx, Home/index.js)
-  routes/AppRoutes.jsx      every page and its URL
+  app/router.jsx            every page and its URL
   hooks/                    shared hooks (useReveal)
   utils/                    helpers (cn, motion, pageReveal)
   config/                   site data (navigation links)
@@ -62,7 +62,7 @@ that re-exports it, so imports stay short: `import Navbar from '@/components/lay
 
 - Import from `src` with the `@/` alias: `import PageLayout from '@/components/layout/PageLayout'`
 - The Join form saves to Google Sheets; set it up with [integrations/google-sheets](integrations/google-sheets/README.md)
-- Add a page: create `src/pages/About/About.jsx` and `src/pages/About/index.js`, then register it in the `createBrowserRouter` children in `src/routes/AppRoutes.jsx`. Add its menu link in `src/config/navigation.js` if needed.
+- Add a page: create `src/pages/About/About.jsx` and `src/pages/About/index.js`, then register it in the `createBrowserRouter` children in `src/app/router.jsx`. Add its menu link in `src/config/navigation.js` if needed.
 - Add a shadcn component: `npx shadcn@latest add card` (it lands in `src/components/ui`)
 - Add a React Bits component: `npx shadcn@latest add @react-bits/<Name>-JS-CSS` lands it in `src/components`; move it into `src/components/animations/<Name>/` with an `index.js`
 

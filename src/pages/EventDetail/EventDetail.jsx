@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { ArrowDown, ArrowLeft, ArrowUpRight } from 'lucide-react'
 
 import TransitionLink from '@/components/common/TransitionLink'
