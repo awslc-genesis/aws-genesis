@@ -2,16 +2,26 @@ import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 
 import { cn } from '@/utils/cn'
+import { fieldErrors } from '@/utils/fieldErrors'
 
-import {
-  memberCount,
-  memberFields,
-  submitRegistration,
-  toRows,
-  validateStep,
-  visibleFields,
-} from '../registration'
+import { memberCount, memberFields, submitRegistration, toRows, visibleFields } from '../registration'
+import { flatValues, registrationSchema, stepSchema } from '../schema'
 import Question from './RegistrationQuestion'
+
+// Errors for one step's questions, keyed by input name; empty when all is fine.
+const stepErrors = (step, form, values) => {
+  const result = stepSchema(step, form, values).safeParse(flatValues(values))
+  return result.success ? {} : fieldErrors(result.error)
+}
+
+// Copies `values` with one answer changed; `name` may be "members.0.email".
+function withValue(values, name, value) {
+  const [root, index, key] = name.split('.')
+  if (!key) return { ...values, [root]: value }
+  const list = [...(values[root] ?? [])]
+  list[index] = { ...list[index], [key]: value }
+  return { ...values, [root]: list }
+}
 
 // The registration sheet: tabs along the top, one step at a time, a Review
 // step at the end, then it's sent to the event's tab in Google Sheets.
@@ -22,6 +32,8 @@ export default function RegistrationForm({ event }) {
 
   const [values, setValues] = useState({})
   const [errors, setErrors] = useState({})
+  // Questions left at least once; they are re-checked as their answers change.
+  const [touched, setTouched] = useState({})
   const [current, setCurrent] = useState(0)
   // The furthest step reached, so the tabs can jump back (never ahead).
   const [reached, setReached] = useState(0)
@@ -33,15 +45,20 @@ export default function RegistrationForm({ event }) {
   const step = steps[current]
   const last = current === steps.length - 1
 
+  const recheck = (name, answers) => {
+    const message = stepErrors(step, form, answers)[name]
+    setErrors(previous => (previous[name] === message ? previous : { ...previous, [name]: message }))
+  }
+
   const setValue = (name, value) => {
-    setValues(previous => {
-      const [root, index, key] = name.split('.')
-      if (!key) return { ...previous, [root]: value }
-      const list = [...(previous[root] ?? [])]
-      list[index] = { ...list[index], [key]: value }
-      return { ...previous, [root]: list }
-    })
-    setErrors(previous => (previous[name] ? { ...previous, [name]: undefined } : previous))
+    const next = withValue(values, name, value)
+    setValues(next)
+    if (touched[name] || errors[name]) recheck(name, next)
+  }
+
+  const leave = name => {
+    setTouched(previous => (previous[name] ? previous : { ...previous, [name]: true }))
+    recheck(name, values)
   }
 
   const scrollToSheet = () => {
@@ -60,8 +77,8 @@ export default function RegistrationForm({ event }) {
   const firstInvalidStep = upTo => {
     for (let i = 0; i <= upTo; i++) {
       if (steps[i].review) continue
-      const found = validateStep(steps[i], form, values)
-      if (Object.keys(found).length) return { index: i, found }
+      const found = stepErrors(steps[i], form, values)
+      if (Object.keys(found).length > 0) return { index: i, found }
     }
     return null
   }
@@ -84,8 +101,14 @@ export default function RegistrationForm({ event }) {
       return goTo(current + 1)
     }
     if (status === 'sending' || status === 'closed') return
-    const problem = firstInvalidStep(steps.length - 1)
-    if (problem) return showErrors(problem)
+    const result = registrationSchema(form, values).safeParse(flatValues(values))
+    if (!result.success) {
+      const found = fieldErrors(result.error)
+      // Keys follow the form's order, so the first one is on the earliest bad step.
+      const [first] = Object.keys(found)
+      const index = form.findIndex(s => first in stepSchema(s, form, values).shape)
+      return showErrors({ index, found })
+    }
 
     setStatus('sending')
     try {
@@ -213,6 +236,7 @@ export default function RegistrationForm({ event }) {
                               name={name}
                               value={values[field.name]?.[i]?.[sub.name]}
                               onValue={value => setValue(name, value)}
+                              onLeave={() => leave(name)}
                               error={errors[name]}
                               values={values}
                               formId={formId}
@@ -229,6 +253,7 @@ export default function RegistrationForm({ event }) {
                     name={field.name}
                     value={values[field.name]}
                     onValue={value => setValue(field.name, value)}
+                    onLeave={() => leave(field.name)}
                     error={errors[field.name]}
                     values={values}
                     formId={formId}

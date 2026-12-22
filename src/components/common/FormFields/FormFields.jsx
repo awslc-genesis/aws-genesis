@@ -11,10 +11,15 @@ export const INPUT_CLASS =
 export const CHOICE_CLASS =
   'relative inline-flex min-h-11 cursor-pointer items-center border border-ink/15 bg-white px-4 type-small text-ink/70 transition-colors hover:border-ink/40 hover:text-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink'
 
-export function FieldError({ id, message }) {
+/**
+ * A field's error line, linked to its input with aria-describedby.
+ * @param {{ id: string, message?: string, className?: string }} props
+ * `className` replaces the default size and spacing; the red colour stays.
+ */
+export function FieldError({ id, message, className = 'type-small mt-2' }) {
   if (!message) return null
   return (
-    <p id={id} className="type-small mt-2 text-red-700">
+    <p id={id} className={cn(className, 'text-red-700')}>
       {message}
     </p>
   )
@@ -52,7 +57,16 @@ export function Choices({ form, name, label, options, defaultValue, error, class
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map(option => (
           <label key={option} className={CHOICE_CLASS}>
-            <input type="radio" name={name} value={option} defaultChecked={option === defaultValue} required className="absolute inset-0 cursor-pointer appearance-none outline-none" />
+            <input
+              type="radio"
+              name={name}
+              value={option}
+              defaultChecked={option === defaultValue}
+              required
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? errorId : undefined}
+              className="absolute inset-0 cursor-pointer appearance-none outline-none"
+            />
             {option}
           </label>
         ))}

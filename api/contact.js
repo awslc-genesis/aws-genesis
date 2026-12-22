@@ -1,7 +1,10 @@
 // Vercel function: emails a Contact page message to the club's inbox through
 // Resend (https://resend.com). Setup is in .env.example. The visitor's address
 // is set as Reply-To, so answering the email answers them.
-import { LIMITS, MAILBOX, validate } from '../src/features/contact/fields.js'
+import * as z from 'zod'
+
+import { MAILBOX } from '../src/features/contact/fields.js'
+import { contactSchema } from '../src/features/contact/schema.js'
 import { CLUB_EMAIL } from '../src/config/contact.js'
 import { clientIp, hit } from './_rateLimit.js'
 
@@ -61,19 +64,12 @@ export async function POST(request) {
   // Spam bots fill in the hidden field; pretend it worked and drop it.
   if (input.website) return json({ ok: true })
 
-  const values = {}
-  for (const [key, max] of Object.entries(LIMITS)) {
-    const value = input[key]
-    const valid =
-      typeof value === 'string' &&
-      value.length <= max &&
-      (key === 'message' ? !/\p{Cc}/u.test(value.replace(/[\t\n\r]/g, '')) : SINGLE_LINE.test(value))
-    values[key] = valid ? value.trim() : ''
+  const parsed = contactSchema.safeParse(input)
+  if (!parsed.success) {
+    const { fieldErrors } = z.flattenError(parsed.error)
+    return json({ ok: false, error: 'invalid', fields: Object.keys(fieldErrors), errors: fieldErrors }, 400)
   }
-  const errors = validate(values)
-  if (Object.keys(errors).length) {
-    return json({ ok: false, error: 'invalid', fields: Object.keys(errors) }, 400)
-  }
+  const values = parsed.data
 
   const { RESEND_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL } = process.env
   const from = CONTACT_FROM_EMAIL || 'Genesis Contact <onboarding@resend.dev>'

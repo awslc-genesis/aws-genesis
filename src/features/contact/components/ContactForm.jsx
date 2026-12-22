@@ -2,11 +2,16 @@ import { useRef, useState } from 'react'
 import { Check, PenSquare, Send } from 'lucide-react'
 
 import logo from '@/assets/images/logo.webp'
+import { FieldError } from '@/components/common/FormFields'
 import { CLUB_EMAIL } from '@/config/contact'
 import { cn } from '@/utils/cn'
+import { fieldErrors } from '@/utils/fieldErrors'
 
-import { LIMITS, validate } from '../fields'
+import { LIMITS } from '../fields'
+import { contactSchema } from '../schema'
 import { sendMessage } from '../sendMessage'
+
+const readValues = form => Object.fromEntries(new FormData(form))
 
 // One header line of the message: a grey label, then the field, with its
 // error at the end of the line.
@@ -17,11 +22,7 @@ function HeaderRow({ id, label, error, children }) {
         {label}
       </label>
       <div className="min-w-0 flex-1">{children}</div>
-      {error && (
-        <p id={`${id}-error`} className="type-fine w-full pb-2 text-red-700 sm:w-auto sm:pb-0">
-          {error}
-        </p>
-      )}
+      <FieldError id={`${id}-error`} message={error} className="type-fine w-full pb-2 sm:w-auto sm:pb-0" />
     </div>
   )
 }
@@ -36,24 +37,28 @@ export default function ContactForm() {
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'sent' | 'failed' | 'limited'
   const formRef = useRef(null)
+  // Fields the visitor has left at least once; they are re-checked as they change.
+  const touched = useRef(new Set())
 
   async function onSubmit(event) {
     event.preventDefault()
     if (status === 'sending') return
     const form = event.currentTarget
-    const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, String(value).trim()]))
-    const found = validate(values)
-    setErrors(found)
-    const firstInvalid = Object.keys(found)[0]
-    if (firstInvalid) {
-      form.querySelector(`[name="${firstInvalid}"]`)?.focus()
+    const values = readValues(form)
+    const result = contactSchema.safeParse(values)
+    if (!result.success) {
+      const found = fieldErrors(result.error)
+      setErrors(found)
+      form.querySelector(`[name="${Object.keys(found)[0]}"]`)?.focus()
       return
     }
+    setErrors({})
 
     setStatus('sending')
     try {
-      await sendMessage(values)
+      await sendMessage({ ...result.data, website: values.website })
       form.reset()
+      touched.current.clear()
       setStatus('sent')
     } catch (error) {
       console.error('Message not sent:', error)
@@ -61,10 +66,22 @@ export default function ContactForm() {
     }
   }
 
-  // Drop a field's error as soon as it is edited.
+  const recheck = (form, name) => {
+    const result = contactSchema.safeParse(readValues(form))
+    const message = result.success ? undefined : fieldErrors(result.error)[name]
+    setErrors(current => (current[name] === message ? current : { ...current, [name]: message }))
+  }
+
+  const onBlur = event => {
+    const { name } = event.target
+    if (!(name in contactSchema.shape)) return
+    touched.current.add(name)
+    recheck(event.currentTarget, name)
+  }
+
   const onChange = event => {
     const { name } = event.target
-    setErrors(current => (current[name] ? { ...current, [name]: undefined } : current))
+    if (touched.current.has(name) || errors[name]) recheck(event.currentTarget, name)
   }
 
   const field = name => ({
@@ -98,7 +115,7 @@ export default function ContactForm() {
           </button>
         </div>
       ) : (
-        <form ref={formRef} noValidate onSubmit={onSubmit} onChange={onChange} className="relative">
+        <form ref={formRef} noValidate onSubmit={onSubmit} onChange={onChange} onBlur={onBlur} className="relative">
           <div className="flex min-h-12 items-center gap-3 border-b border-ink/8 px-4 sm:px-6">
             <span className="type-small w-16 shrink-0 text-ink/45 sm:w-20">To:</span>
             <span className="inline-flex min-w-0 items-center gap-2 py-1">

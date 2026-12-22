@@ -6,11 +6,16 @@ import { cn } from '@/utils/cn'
 const optionValue = option => option.value ?? option
 
 // One question, whatever its type. `name` is the input's full name
-// ("email", "members.0.email"); `value`/`onValue` hold its answer.
-export default function Question({ field, name, value, onValue, error, values, formId }) {
+// ("email", "members.0.email"); `value`/`onValue` hold its answer, and
+// `onLeave` runs when focus leaves the question.
+export default function Question({ field, name, value, onValue, onLeave, error, values, formId }) {
   const id = `${formId}-${name.replaceAll('.', '-')}`
   const errorId = `${id}-error`
   const described = error ? errorId : field.hint ? `${id}-hint` : undefined
+  // Moving between options of one radio group isn't leaving the question.
+  const onBlur = event => {
+    if (event.relatedTarget?.name !== name) onLeave?.()
+  }
   const hint = field.hint && (
     <p id={`${id}-hint`} className="type-fine mt-1 text-ink/45">
       {field.hint}
@@ -32,6 +37,7 @@ export default function Question({ field, name, value, onValue, error, values, f
             name={name}
             checked={Boolean(value)}
             onChange={event => onValue(event.target.checked)}
+            onBlur={onBlur}
             aria-invalid={Boolean(error)}
             aria-describedby={described}
             className="peer sr-only"
@@ -70,6 +76,9 @@ export default function Question({ field, name, value, onValue, error, values, f
                 value={optValue}
                 checked={checked}
                 onChange={() => onValue(optValue)}
+                onBlur={onBlur}
+                aria-invalid={Boolean(error)}
+                aria-describedby={described}
                 className="absolute inset-0 cursor-pointer appearance-none outline-none"
               />
             )
@@ -146,6 +155,7 @@ export default function Question({ field, name, value, onValue, error, values, f
         rows={Tag === 'textarea' ? 2 : undefined}
         value={value ?? ''}
         onChange={event => onValue(event.target.value)}
+        onBlur={onBlur}
         autoComplete={field.autoComplete}
         maxLength={Tag === 'textarea' ? 2000 : 200}
         aria-invalid={Boolean(error)}

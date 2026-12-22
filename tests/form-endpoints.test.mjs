@@ -9,7 +9,7 @@ import { runnerImport } from 'vite'
 import { EVENTS } from '../src/features/events/data/events.js'
 import { POST } from '../api/contact.js'
 import { CLUB_EMAIL } from '../src/config/contact.js'
-import { validate as validateContact } from '../src/features/contact/fields.js'
+import { contactSchema } from '../src/features/contact/schema.js'
 import { sendMessage } from '../src/features/contact/sendMessage.js'
 
 // Run with node --test tests/form-endpoints.test.mjs. Never call a live service.
@@ -58,13 +58,16 @@ test('contact rejects foreign origins, unexpected content types, oversized and m
 })
 
 test('the contact form and API accept a single mailbox and flag the same invalid reply addresses', async () => {
-  assert.deepEqual(validateContact(message), {})
+  assert.equal(contactSchema.safeParse(message).success, true)
   for (const email of ['one,two@example.org', 'jo..test@example.org', 'Jo <jo@example.org>']) {
     const input = { ...message, email }
-    assert.ok(validateContact(input).email)
+    const parsed = contactSchema.safeParse(input)
+    assert.deepEqual(parsed.error?.issues.map(issue => issue.path[0]), ['email'])
     const response = await contact(input)
     assert.equal(response.status, 400)
-    assert.deepEqual((await response.json()).fields, ['email'])
+    const body = await response.json()
+    assert.deepEqual(body.fields, ['email'])
+    assert.deepEqual(body.errors, { email: ['Enter a valid email.'] })
   }
   assert.equal(fetch.mock.callCount(), 0)
 })
