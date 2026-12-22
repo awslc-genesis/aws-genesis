@@ -16,6 +16,9 @@ import {
 } from '@/features/events'
 import useReveal from '@/hooks/useReveal'
 import NotFound from '@/pages/NotFound'
+import Seo, { JsonLd } from '@/components/common/Seo'
+import { pageTitle } from '@/config/seo'
+import { eventJsonLd } from './eventJsonLd'
 
 const DATE = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const longDate = value => DATE.format(new Date(`${value}T00:00:00Z`))
@@ -45,6 +48,8 @@ function EventPage({ event }) {
 
   return (
     <PageLayout title={event.title}>
+      <Seo title={pageTitle(event.title)} path={`/events/${event.slug}`} />
+      <JsonLd data={eventJsonLd(event)} />
       <div ref={root} className="page-gutters pt-12 pb-24 sm:pt-16 sm:pb-36">
         <TransitionLink
           to="/events"

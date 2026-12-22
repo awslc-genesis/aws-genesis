@@ -2,7 +2,11 @@ import { useEffect } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
 
+import Seo from '@/components/common/Seo'
+import { pageTitle } from '@/config/seo'
 import { canReloadForChunk, isChunkLoadError, markChunkReload } from './chunkError'
+
+const seo = <Seo title={pageTitle('Something went wrong')} noindex />
 
 // Shown in place of the whole app, page transition included, so it links home
 // with a full reload rather than TransitionLink, which needs that transition.
@@ -17,7 +21,7 @@ export default function ErrorPage() {
     window.location.reload()
   }, [reloadForChunk])
 
-  if (reloadForChunk) return <div className="min-h-svh bg-paper" />
+  if (reloadForChunk) return <div className="min-h-svh bg-paper">{seo}</div>
 
   const details = isRouteErrorResponse(error)
     ? `${error.status} ${error.statusText}`
@@ -25,6 +29,7 @@ export default function ErrorPage() {
 
   return (
     <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-paper px-4 text-center text-ink">
+      {seo}
       <h1 className="type-h2">
         Something went <span className="text-genesis-gradient type-accent">wrong.</span>
       </h1>

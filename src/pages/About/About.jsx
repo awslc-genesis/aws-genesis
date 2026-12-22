@@ -6,6 +6,8 @@ import { CLUB_STATEMENT, PILLARS } from '@/config/club'
 import { upcomingEvents } from '@/features/events/eventUtils'
 import { departments } from '@/features/team/data/departments'
 import useReveal from '@/hooks/useReveal'
+import Seo from '@/components/common/Seo'
+import { pageTitle } from '@/config/seo'
 
 // Count the public directory, not the club's general membership.
 const officers = new Set(departments.flatMap(team => [team.lead, ...team.members]))
@@ -21,6 +23,7 @@ export default function About() {
 
   return (
     <PageLayout title="About Genesis">
+      <Seo title={pageTitle('About')} path="/about" />
       <div ref={root} className="page-gutters py-24 sm:py-36">
         {/* Mission, with the AWS logo beside it. */}
         <div className="grid items-start gap-14 lg:grid-cols-[minmax(0,1fr)_min(42rem,45vw)] lg:gap-20">

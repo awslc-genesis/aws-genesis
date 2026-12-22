@@ -5,6 +5,8 @@ import DepartmentCard from '@/features/team/components/DepartmentCard'
 import TeamHighlights from '@/features/team/components/TeamHighlights'
 import { departments } from '@/features/team/data/departments'
 import useReveal from '@/hooks/useReveal'
+import Seo from '@/components/common/Seo'
+import { pageTitle } from '@/config/seo'
 
 export default function Team() {
   const root = useRef(null)
@@ -12,6 +14,7 @@ export default function Team() {
 
   return (
     <PageLayout title="Core Team">
+      <Seo title={pageTitle('Core Team')} path="/team" />
       <div ref={root} className="page-gutters mx-auto max-w-6xl pt-12 pb-24 sm:pt-20 sm:pb-36">
         <header data-reveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <h2 className="type-display">

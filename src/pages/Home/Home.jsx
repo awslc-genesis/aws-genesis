@@ -1,9 +1,11 @@
 import { useRef } from 'react'
 
+import Seo, { JsonLd } from '@/components/common/Seo'
 import Footer from '@/components/layout/Footer'
 import Navbar from '@/components/layout/Navbar'
 import { EventsSection } from '@/features/events'
 import { TeamSection } from '@/features/team'
+import { HOME_TITLE, ORGANIZATION } from '@/config/seo'
 import ClubIntro from './components/ClubIntro'
 import HomeHero from './components/HomeHero'
 import Membership from './components/Membership'
@@ -18,6 +20,8 @@ export default function Home() {
 
   return (
     <div className="relative bg-ink">
+      <Seo title={HOME_TITLE} path="/" />
+      <JsonLd data={ORGANIZATION} />
       <Navbar tone="dark" />
       <main ref={root}>
         <HomeHero paused={paused} />

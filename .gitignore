@@ -27,3 +27,7 @@ dist-ssr
 .env.*
 !.env.example
 .vercel
+
+# Generated before each build by scripts/generate-seo-files.mjs
+public/robots.txt
+public/sitemap.xml

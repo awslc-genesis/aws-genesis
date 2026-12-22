@@ -13,6 +13,8 @@ import { ContactForm } from '@/features/contact'
 import useReveal from '@/hooks/useReveal'
 import { isCoarsePointer } from '@/utils/motion'
 import { onPageReveal } from '@/utils/pageReveal'
+import Seo from '@/components/common/Seo'
+import { pageTitle } from '@/config/seo'
 
 gsap.registerPlugin(useGSAP)
 
@@ -38,6 +40,7 @@ export default function Contact() {
 
   return (
     <div ref={root} className="relative bg-ink">
+      <Seo title={pageTitle('Contact')} path="/contact" />
       <Navbar tone="dark" />
       <main className="paper-panel overflow-hidden">
         {/* Hero: the headline on open sky, with a band of drifting clouds

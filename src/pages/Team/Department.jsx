@@ -9,6 +9,8 @@ import TeamHighlights from '@/features/team/components/TeamHighlights'
 import { findDepartment } from '@/features/team/data/departments'
 import useReveal from '@/hooks/useReveal'
 import NotFound from '@/pages/NotFound'
+import Seo from '@/components/common/Seo'
+import { pageTitle } from '@/config/seo'
 
 function Recruitment({ department }) {
   if (!department.application) return null
@@ -36,6 +38,7 @@ function DepartmentProfile({ department }) {
   const { lead, members, name, description } = department
   return (
     <PageLayout title={name}>
+      <Seo title={pageTitle(name)} path={`/team/${department.slug}`} />
       <div ref={root} className="page-gutters pt-4 pb-24 sm:pt-8 sm:pb-36">
         <TransitionLink className="btn btn-quiet -ml-3" to="/team">
           <ArrowLeft aria-hidden="true" /> All teams

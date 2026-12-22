@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  Link-preview image (1200×630) for AWS Learning Club - Genesis.
+  Open in a browser to edit: og-image.html shows variant 1, og-image.html?v=2 variant 2.
+  Colors match the @theme tokens in src/styles/index.css. Keep text inside the
+  dashed 1000×520 safe area (add ?guide to see it); some apps crop the edges.
+  The site uses variant 1. Render it to PNG with Edge (already on Windows), from the repo root:
+    msedge --headless --hide-scrollbars --force-device-scale-factor=1 --virtual-time-budget=5000 --window-size=1200,630 --screenshot=public/og-image.png "file:///<path>/design/og-image/og-image.html"
+  Use an absolute path for --screenshot if Edge writes the file elsewhere.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>OG image · AWS Learning Club - Genesis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700&display=block" />
+<style>
+  :root {
+    --ink: #0e0c11;
+    --paper: #f6f3ee;
+    --sand: #e9e4dc;
+    --ember: #f68a2c;
+    --genesis-light: #ffb24f;
+    --genesis-deep: #e8691b;
+    --genesis-dark: #d95a14;
+    --flame: #f97316;
+    --ember-deep: #6e2406;
+    --genesis: radial-gradient(ellipse 60% 90% at 62% 55%, var(--genesis-light) 0%, var(--ember) 40%,
+      var(--genesis-deep) 75%, var(--genesis-dark) 100%);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; position: relative; }
+
+  .gradient-text {
+    background-image: var(--genesis);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    padding-right: 0.06em;
+  }
+  .label { font-size: 26px; font-weight: 500; letter-spacing: 0.01em; }
+  .name { font-size: 150px; font-weight: 700; line-height: 0.95; letter-spacing: -0.04em; }
+  .tagline { font-size: 38px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+  .school { font-size: 24px; font-weight: 500; }
+
+  /* Variant 1: ink, ember glow rising from below, logo left of the text. */
+  .v1 { background: var(--ink); color: var(--paper); }
+  .v1::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 100% 70% at 50% 125%, var(--flame), rgb(110 36 6 / 55%) 45%, transparent 75%);
+  }
+  .v1 .stage {
+    position: absolute; inset: 55px 100px; display: flex; align-items: center; gap: 64px;
+  }
+  .v1 .logo { width: 340px; height: 340px; flex: none; filter: drop-shadow(0 24px 48px rgb(0 0 0 / 0.5)); }
+  .v1 .label { color: rgb(246 243 238 / 0.7); }
+  .v1 .name { margin-top: 10px; }
+  .v1 .tagline { margin-top: 28px; }
+  .v1 .school { margin-top: 26px; color: rgb(246 243 238 / 0.7); }
+
+  /* Variant 2: paper, logo centred above the name. */
+  .v2 { background: var(--paper); color: var(--ink); }
+  .v2::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: var(--genesis);
+  }
+  .v2 .stage {
+    position: absolute; inset: 55px 100px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+  }
+  .v2 .logo { width: 210px; height: 210px; }
+  .v2 .label { margin-top: 14px; color: rgb(14 12 17 / 0.65); }
+  .v2 .name { font-size: 112px; margin-top: 2px; }
+  .v2 .tagline { margin-top: 18px; font-size: 32px; }
+  .v2 .school { margin-top: 14px; color: rgb(14 12 17 / 0.65); font-size: 26px; }
+
+  .guide { display: none; position: absolute; inset: 55px 100px; outline: 2px dashed rgb(255 0 0 / 0.6); z-index: 9; }
+  .show-guide .guide { display: block; }
+</style>
+</head>
+<body class="v1">
+  <div class="guide"></div>
+
+  <main class="stage" id="v1">
+    <img class="logo" src="../../public/logo-512.png" alt="" />
+    <div>
+      <p class="label">AWS Learning Club</p>
+      <p class="name gradient-text">Genesis</p>
+      <p class="tagline">New Beginnings.<br />Endless Possibilities.</p>
+      <p class="school">Tarlac State University</p>
+    </div>
+  </main>
+
+  <main class="stage" id="v2" hidden>
+    <img class="logo" src="../../public/logo-512.png" alt="" />
+    <p class="label">AWS Learning Club</p>
+    <p class="name">Gen<span class="gradient-text">esis</span></p>
+    <p class="tagline">New Beginnings. Endless Possibilities.</p>
+    <p class="school">Tarlac State University</p>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search)
+    const variant = params.get('v') === '2' ? 'v2' : 'v1'
+    document.body.className = variant + (params.has('guide') ? ' show-guide' : '')
+    document.getElementById('v1').hidden = variant !== 'v1'
+    document.getElementById('v2').hidden = variant !== 'v2'
+  </script>
+</body>
+</html>
