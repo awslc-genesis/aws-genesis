@@ -1,6 +1,6 @@
 import { departments } from '../team/data/departments.js'
 
-// What the application form asks for, and what counts as a valid answer. The
+// The application form's choices; the rules live in schema.js. The
 // Google Sheets script (integrations/google-sheets/Code.gs) repeats these
 // choices, so change both together.
 export const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
@@ -20,17 +20,4 @@ export function facebookUrl(value) {
   } catch {
     return null
   }
-}
-
-// Returns an error message per invalid field; empty when everything is fine.
-export function validate(values) {
-  const errors = {}
-  if (!values.name) errors.name = 'Enter your name.'
-  if (!values.college) errors.college = 'Enter your college.'
-  if (!YEARS.includes(values.year)) errors.year = 'Choose your year.'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = 'Enter a valid email address.'
-  if (!facebookUrl(values.facebook)) errors.facebook = 'Enter a link to your Facebook profile.'
-  if (!DEPARTMENTS.includes(values.department)) errors.department = 'Choose a department.'
-  if (!values.reason) errors.reason = 'Tell us why you want to join.'
-  return errors
 }

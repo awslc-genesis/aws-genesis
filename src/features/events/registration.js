@@ -1,8 +1,7 @@
 // Turns a form from data/forms.js into what the page needs: which questions
-// are showing, what's missing, and the rows sent to Google Sheets.
+// are showing and the rows sent to Google Sheets. The rules are in schema.js.
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const MAX_LENGTH = { textarea: 2000, default: 200 }
+export const MAX_LENGTH = { textarea: 2000, default: 200 }
 
 const isShown = (field, values) => !field.showIf || field.showIf(values)
 
@@ -17,37 +16,6 @@ export function memberCount(field, form, values) {
 }
 
 export const memberFields = (field, index) => field.fields.filter(f => !f.leaderOnly || index === 0)
-
-function checkValue(field, value) {
-  const text = typeof value === 'string' ? value.trim() : value
-  const required = field.required !== false
-  if (field.type === 'check') return required && !text ? 'Tick this box to continue.' : null
-  if (!text) return required ? (field.type === 'choice' || field.type === 'cards' ? 'Choose one.' : 'Fill this in.') : null
-  if (field.type === 'email' && !EMAIL.test(text)) return 'Enter a valid email address.'
-  if (field.type === 'tel' && !/^[+\d][\d\s-]{6,19}$/.test(text)) return 'Enter a valid mobile number.'
-  return null
-}
-
-// Errors for one step, keyed by the input's name ("email", "members.0.email").
-export function validateStep(step, form, values) {
-  const errors = {}
-  for (const field of visibleFields(step, values)) {
-    if (field.type === 'note') continue
-    if (field.type === 'members') {
-      const count = memberCount(field, form, values)
-      for (let i = 0; i < count; i++) {
-        for (const sub of memberFields(field, i)) {
-          const error = checkValue(sub, values[field.name]?.[i]?.[sub.name])
-          if (error) errors[`${field.name}.${i}.${sub.name}`] = error
-        }
-      }
-      continue
-    }
-    const error = checkValue(field, values[field.name])
-    if (error) errors[field.name] = error
-  }
-  return errors
-}
 
 const clip = (field, value) => String(value ?? '').trim().slice(0, MAX_LENGTH[field.type] ?? MAX_LENGTH.default)
 

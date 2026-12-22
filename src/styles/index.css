@@ -21,16 +21,23 @@
   --color-aws-ink: #232f3e;
   --color-aws-smile: #ff9900;
   --color-gold: #e2b25c;
+  --color-genesis-light: #ffb24f; /* lit centre of the Genesis gradient */
+  --color-genesis-deep: #e8691b; /* outer band of the Genesis gradient */
+  --color-genesis-dark: #d95a14; /* outer edge of the Genesis gradient */
+  --color-flame: #f97316; /* hot core of the ember glow */
+  --color-ember-deep: #6e2406; /* dark rim of the ember glow */
+  --color-ink-hover: #26262e; /* dark button on hover */
+  --color-disabled: #e4e4e4; /* disabled button fill */
   --shadow-menu: 0 12px 32px -12px rgb(0 0 0 / 0.25);
   --radius-check: 3px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1);
   --background-image-genesis: radial-gradient(
     ellipse 60% 90% at 62% 55%,
-    #ffb24f 0%,
+    var(--color-genesis-light) 0%,
     var(--color-ember) 40%,
-    #e8691b 75%,
-    #d95a14 100%
+    var(--color-genesis-deep) 75%,
+    var(--color-genesis-dark) 100%
   );
 }
 
@@ -400,12 +407,26 @@
   }
 
   .ember-glow {
-    background: radial-gradient(ellipse 100% 70% at 50% 120%, #f97316, rgb(110 36 6 / 0.55) 45%, transparent 75%);
+    background: radial-gradient(ellipse 100% 70% at 50% 120%, var(--color-flame),
+      --alpha(var(--color-ember-deep) / 55%) 45%, transparent 75%);
   }
 
   .cloud-paper-fade {
-    background: linear-gradient(to bottom, transparent, rgb(246 243 238 / 0.14) 30%,
-      rgb(246 243 238 / 0.5) 58%, rgb(246 243 238 / 0.86) 82%, var(--color-paper));
+    background: linear-gradient(to bottom, transparent, --alpha(var(--color-paper) / 14%) 30%,
+      --alpha(var(--color-paper) / 50%) 58%, --alpha(var(--color-paper) / 86%) 82%, var(--color-paper));
+  }
+
+  /* Keeps the original sRGB blend where supported; older browsers use the plain gradients above. */
+  @supports (background: linear-gradient(in srgb, red, red)) {
+    .ember-glow {
+      background: radial-gradient(in srgb ellipse 100% 70% at 50% 120%, var(--color-flame),
+        --alpha(var(--color-ember-deep) / 55%) 45%, transparent 75%);
+    }
+
+    .cloud-paper-fade {
+      background: linear-gradient(in srgb to bottom, transparent, --alpha(var(--color-paper) / 14%) 30%,
+        --alpha(var(--color-paper) / 50%) 58%, --alpha(var(--color-paper) / 86%) 82%, var(--color-paper));
+    }
   }
 
   .event-date {
@@ -474,14 +495,14 @@
   }
   .btn-dark {
     background: var(--color-ink);
-    color: #fff;
+    color: var(--color-white);
   }
   .btn-dark:hover {
-    background: #26262e;
+    background: var(--color-ink-hover);
   }
   .btn:disabled {
-    background: #e4e4e4;
-    color: rgb(14 12 17 / 0.6);
+    background: var(--color-disabled);
+    color: --alpha(var(--color-ink) / 60%);
     cursor: not-allowed;
     transform: none;
   }
@@ -489,7 +510,7 @@
     color: var(--color-ink);
   }
   .btn-quiet:hover {
-    background: rgb(14 12 17 / 0.06);
+    background: --alpha(var(--color-ink) / 6%);
   }
   .btn-quiet svg {
     transition: transform 0.25s var(--ease-out);

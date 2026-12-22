@@ -3,19 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="AWS Learning Club – Genesis, the first AWS Learning Club in Tarlac City at Tarlac State University." />
     <meta name="theme-color" content="#5c1a1b" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta property="og:title" content="AWS Learning Club – Genesis" />
-    <meta property="og:image" content="/logo-512.png" />
+    <!--
+      Defaults for link previews: Facebook, LinkedIn, X and Discord read only this
+      file. vite.config.js fills in %SEO_*% at build time from src/config/seo.js.
+      Tags marked data-seo-default are removed once the app starts, and each
+      page's <Seo> takes over (src/components/common/Seo).
+    -->
+    <title data-seo-default>%SEO_TITLE%</title>
+    <meta data-seo-default name="description" content="%SEO_DESCRIPTION%" />
+    <link data-seo-default rel="canonical" href="%SEO_URL%/" />
+    %SEO_ROBOTS%
+    <meta data-seo-default property="og:site_name" content="%SEO_SITE_NAME%" />
+    <meta data-seo-default property="og:type" content="website" />
+    <meta data-seo-default property="og:url" content="%SEO_URL%/" />
+    <meta data-seo-default property="og:title" content="%SEO_TITLE%" />
+    <meta data-seo-default property="og:description" content="%SEO_DESCRIPTION%" />
+    <meta data-seo-default property="og:image" content="%SEO_URL%/og-image.png" />
+    <meta data-seo-default property="og:image:width" content="1200" />
+    <meta data-seo-default property="og:image:height" content="630" />
+    <meta data-seo-default name="twitter:card" content="summary_large_image" />
+    <meta data-seo-default name="twitter:title" content="%SEO_TITLE%" />
+    <meta data-seo-default name="twitter:description" content="%SEO_DESCRIPTION%" />
+    <meta data-seo-default name="twitter:image" content="%SEO_URL%/og-image.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,100..900;1,100..900&display=swap"
     />
-    <title>AWS Learning Club – Genesis</title>
   </head>
   <body>
     <!--

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
+import { preloadRoute } from '@/routes/routeImports'
 import { markCovered, markRevealed } from '@/utils/pageReveal'
 import { TransitionContext } from './context'
 
@@ -31,6 +32,14 @@ export default function PageTransition({ children }) {
     markRevealed()
   }, [])
 
+  // navigate() resolves when the router has moved, but React may render the
+  // new page a little later. This resolves once that page is in the DOM.
+  const rendered = useRef(null)
+  useLayoutEffect(() => {
+    rendered.current?.()
+    rendered.current = null
+  }, [location.key])
+
   // Route change triggered by a link: cover, swap, uncover.
   const go = useCallback(
     async to => {
@@ -40,6 +49,8 @@ export default function PageTransition({ children }) {
         return
       }
       busy.current = true
+      // Download the page while the curtain comes down, not after.
+      preloadRoute(to)
       const reduce = reducedMotion()
       setPhase('moving')
       await gsap
@@ -48,7 +59,9 @@ export default function PageTransition({ children }) {
         .to(curtain.current, { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0 : 0.7, ease: 'expo.inOut' })
 
       markCovered()
+      const pageRendered = new Promise(resolve => { rendered.current = resolve })
       await navigate(to)
+      await pageRendered
       // Instant, so the refresh below measures the new page from the top.
       window.scrollTo({ top: 0, behavior: 'instant' })
       await nextPaint()

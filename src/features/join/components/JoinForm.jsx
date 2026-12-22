@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import { ArrowRight, Check } from 'lucide-react'
 
 import { Choices, Field } from '@/components/common/FormFields'
 import TransitionLink from '@/components/common/TransitionLink'
 
-import { DEPARTMENTS, MEMBERSHIP, OPEN_TEAMS, facebookUrl, validate, YEARS } from '../fields'
+import { fieldErrors } from '@/utils/fieldErrors'
+
+import { DEPARTMENTS, MEMBERSHIP, OPEN_TEAMS, facebookUrl, YEARS } from '../fields'
+import { joinSchema } from '../schema'
 import { submitApplication } from '../submitApplication'
+
+const readValues = form => Object.fromEntries(new FormData(form))
 
 // The membership application. Answers go to the club's Google Sheet.
 export default function JoinForm() {
@@ -15,6 +20,8 @@ export default function JoinForm() {
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'failed' | 'limited' | 'closed' | 'sent'
   const sentRef = useRef(null)
+  // Fields the applicant has left at least once; they are re-checked as they change.
+  const touched = useRef(new Set())
   // Sent along with every attempt, so retrying after a lost connection can't
   // add the same application to the sheet twice.
   const [id] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`)
@@ -29,19 +36,21 @@ export default function JoinForm() {
     event.preventDefault()
     if (status === 'sending' || status === 'closed') return
     const form = event.currentTarget
-    const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]))
-    const found = validate(values)
-    setErrors(found)
-    const firstInvalid = Object.keys(found)[0]
-    if (firstInvalid) {
+    const values = readValues(form)
+    const result = joinSchema.safeParse(values)
+    if (!result.success) {
+      const found = fieldErrors(result.error)
+      setErrors(found)
       setStatus('idle')
-      form.querySelector(`[name="${firstInvalid}"]`)?.focus()
+      form.querySelector(`[name="${Object.keys(found)[0]}"]`)?.focus()
       return
     }
+    setErrors({})
 
     setStatus('sending')
     try {
-      await submitApplication({ ...values, facebook: facebookUrl(values.facebook), id })
+      const application = result.data
+      await submitApplication({ ...application, facebook: facebookUrl(application.facebook), website: values.website, id })
       setStatus('sent')
     } catch (error) {
       if (error.message === 'closed') {
@@ -53,11 +62,25 @@ export default function JoinForm() {
     }
   }
 
-  // Drop a field's error as soon as it is edited.
+  const recheck = (form, name) => {
+    const result = joinSchema.safeParse(readValues(form))
+    const message = result.success ? undefined : fieldErrors(result.error)[name]
+    setErrors(current => (current[name] === message ? current : { ...current, [name]: message }))
+  }
+
+  const handleBlur = event => {
+    const { name } = event.target
+    if (!(name in joinSchema.shape)) return
+    // Moving between options of one radio group isn't leaving the question.
+    if (event.relatedTarget?.name === name) return
+    touched.current.add(name)
+    recheck(event.currentTarget, name)
+  }
+
   const handleChange = event => {
     const { name } = event.target
     if (name === 'department' && status === 'closed') setStatus('idle')
-    setErrors(current => (current[name] ? { ...current, [name]: undefined } : current))
+    if (touched.current.has(name) || errors[name]) recheck(event.currentTarget, name)
   }
 
   if (status === 'sent') {
@@ -80,6 +103,7 @@ export default function JoinForm() {
       noValidate
       onSubmit={handleSubmit}
       onChange={handleChange}
+      onBlur={handleBlur}
       className="relative border border-ink/10 bg-white p-6 sm:p-10"
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-6 sm:grid-cols-2">

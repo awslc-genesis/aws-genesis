@@ -3,6 +3,34 @@ import { Readable } from 'node:stream'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { allowIndexingFrom, DEFAULT_DESCRIPTION, HOME_TITLE, SITE_NAME, siteUrlFrom } from './src/config/seo.js'
+
+const escapeAttr = value =>
+  String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+// Fills the %SEO_*% placeholders in index.html, the only tags link-preview
+// scrapers see, from src/config/seo.js and VITE_SITE_URL / VITE_ALLOW_INDEXING.
+function seoDefaults() {
+  let env = {}
+  return {
+    name: 'seo-defaults',
+    configResolved(config) {
+      env = config.env
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        const robots = allowIndexingFrom(env) ? '' : '<meta data-seo-default name="robots" content="noindex" />'
+        return html
+          .replaceAll('%SEO_TITLE%', escapeAttr(HOME_TITLE))
+          .replaceAll('%SEO_DESCRIPTION%', escapeAttr(DEFAULT_DESCRIPTION))
+          .replaceAll('%SEO_SITE_NAME%', escapeAttr(SITE_NAME))
+          .replaceAll('%SEO_URL%', escapeAttr(siteUrlFrom(env)))
+          .replace('%SEO_ROBOTS%', robots)
+      },
+    },
+  }
+}
 
 // Runs the Vercel functions in api/ under `npm run dev`, so the Contact form
 // can send for real locally. Each file exports one handler per HTTP method
@@ -46,7 +74,7 @@ function vercelApi() {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), vercelApi()],
+  plugins: [react(), tailwindcss(), vercelApi(), seoDefaults()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

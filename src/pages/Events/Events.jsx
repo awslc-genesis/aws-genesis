@@ -6,6 +6,8 @@ import PageLayout from '@/components/layout/PageLayout'
 import SplitWords from '@/components/common/SplitWords'
 import { EVENTS, EventListRow, FeaturedEventBanner, pastEvents, upcomingEvents } from '@/features/events'
 import useReveal from '@/hooks/useReveal'
+import Seo from '@/components/common/Seo'
+import { pageTitle } from '@/config/seo'
 
 const ALL = 'All'
 
@@ -77,6 +79,7 @@ export default function Events() {
 
   return (
     <PageLayout title="Events">
+      <Seo title={pageTitle('Events')} path="/events" />
       <div ref={root} className="page-gutters pt-16 pb-24 sm:pt-24 sm:pb-36">
         <header className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
           <div>
