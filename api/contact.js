@@ -25,6 +25,19 @@ const json = (body, status = 200, headers) =>
 const tooMany = wait => json({ ok: false, error: 'rate_limited' }, 429, { 'Retry-After': String(wait) })
 const tooLarge = () => json({ ok: false, error: 'too_large' }, 413)
 
+// Several Resend failures share HTTP 403. Only log fixed labels because the
+// original error can include the account owner's email or sender details.
+async function refusalReason(response) {
+  const error = await response.json().catch(() => null)
+  const message = typeof error?.message === 'string' ? error.message : ''
+  if (message.startsWith('You can only send testing emails to your own email address')) return 'test_recipient_mismatch'
+  if (message.includes('domain is not verified')) return 'unverified_sender_domain'
+  if (['invalid_api_key', 'missing_api_key', 'restricted_api_key', 'suspended_api_key', 'invalid_permission'].includes(error?.name)) {
+    return error.name
+  }
+  return 'unknown'
+}
+
 // Bound the stream itself. A chunked request may have no Content-Length.
 async function readInput(request) {
   if (Number(request.headers.get('content-length')) > MAX_BYTES) return tooLarge()
@@ -102,7 +115,7 @@ export async function POST(request) {
     })
     if (response.ok) return json({ ok: true })
     // Provider responses and network errors may include private information.
-    console.error('Resend refused the message:', response.status)
+    console.error('Resend refused the message:', response.status, await refusalReason(response))
   } catch {
     console.error('Contact email delivery failed or timed out.')
   }

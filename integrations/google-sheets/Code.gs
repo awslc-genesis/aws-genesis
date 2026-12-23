@@ -22,6 +22,30 @@ const RATE = {
   all: { limit: 30, seconds: 10 * 60 },
 }
 
+// Run manually from this spreadsheet's script editor. A web request has no
+// active sheet, so keep the destination in Script Properties, never the POST.
+function setupAndTest() {
+  const id = SpreadsheetApp.getActiveSpreadsheet().getId()
+  const settings = PropertiesService.getScriptProperties()
+  const previous = settings.getProperty('SPREADSHEET_ID')
+  if (previous && previous !== id) throw new Error('Check the configured membership spreadsheet.')
+  settings.setProperty('SPREADSHEET_ID', id)
+
+  const contents = JSON.stringify({
+    id: 'join-setup-' + Date.now(),
+    name: 'GENESIS SETUP TEST',
+    college: 'Test only',
+    year: '1st Year',
+    email: 'genesis-join@example.invalid',
+    facebook: 'https://facebook.com/example',
+    department: 'N/A (Member only)',
+    reason: 'Dummy submission for integration testing. Exclude from applications.',
+  })
+  const result = JSON.parse(doPost({ postData: { contents } }).getContent())
+  if (!result.ok) throw new Error(result.error)
+  console.log('GENESIS SETUP TEST saved to Applications.')
+}
+
 function doPost(event) {
   const body = event && event.postData && event.postData.contents
   if (typeof body !== 'string' || event.contentLength > MAX_BYTES || body.length > MAX_BYTES) {
@@ -110,12 +134,17 @@ function asText(value) {
 }
 
 function getSheet() {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet()
+  const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID')
+  if (!id) throw new Error('Run setupAndTest in the membership script editor first.')
+  const spreadsheet = SpreadsheetApp.openById(id)
   const sheet = spreadsheet.getSheetByName(SHEET_NAME) || spreadsheet.insertSheet(SHEET_NAME)
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS)
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold')
     sheet.setFrozenRows(1)
+  } else {
+    const titles = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0]
+    if (HEADERS.some((name, index) => titles[index] !== name)) throw new Error('Unexpected application columns')
   }
   return sheet
 }

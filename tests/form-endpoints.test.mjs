@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm'
 import { runnerImport } from 'vite'
 
 import { EVENTS } from '../src/features/events/data/events.js'
+import { basicForm, hackathonForm } from '../src/features/events/data/forms.js'
 import { POST } from '../api/contact.js'
 import { CLUB_EMAIL } from '../src/config/contact.js'
 import { contactSchema } from '../src/features/contact/schema.js'
@@ -96,12 +97,32 @@ test('provider failures and timeouts expose no message or provider details', asy
   assert.doesNotMatch(JSON.stringify(log.mock.calls.map(call => call.arguments)), /private details|delivery@/)
 })
 
+test('contact distinguishes Resend refusals without logging addresses or raw responses', async t => {
+  const log = t.mock.method(console, 'error', () => {})
+  const cases = [
+    ['validation_error', 'You can only send testing emails to your own email address (private@example.org).', 'test_recipient_mismatch'],
+    ['validation_error', 'The private.example domain is not verified.', 'unverified_sender_domain'],
+    ['suspended_api_key', 'private key details', 'suspended_api_key'],
+    ['private@example.org', 'private error', 'unknown'],
+  ]
+  for (const [i, [name, detail, reason]] of cases.entries()) {
+    fetch.mock.mockImplementation(async () => Response.json({ name, message: detail }, { status: 403 }))
+    const response = await contact({ ...message, email: `refusal-${i}@example.org` })
+    assert.equal(response.status, 502)
+    assert.deepEqual(await response.json(), { ok: false, error: 'send_failed' })
+    assert.deepEqual(log.mock.calls.at(-1).arguments, ['Resend refused the message:', 403, reason])
+  }
+})
+
 // Each .gs file is its own Apps Script deployment. Provide in-memory versions
 // of the Google services used by the handlers, including the sheet header row.
-function deployment(name) {
+function deployment(name, destination = name) {
   const cache = new Map()
   const tabs = new Map()
+  const properties = new Map([['SPREADSHEET_ID', destination]])
+  let inEditor = false
   const book = {
+    getId: () => name,
     getSheets: () => [...tabs.values()],
     getSheetByName: key => tabs.get(key),
     insertSheet(key) {
@@ -112,7 +133,7 @@ function deployment(name) {
         getLastColumn: () => rows[0]?.length ?? 0,
         getMaxColumns: () => 26,
         setFrozenRows() {},
-        appendRow: row => rows.push(row),
+        appendRow: row => rows.push([...row]),
         getRange: (_, column) => ({
           getValues: () => [rows[0]],
           setValues([values]) { rows[0].splice(column - 1, 0, ...values); return this },
@@ -128,9 +149,25 @@ function deployment(name) {
   const settings = name === 'Code'
     ? 'allDepartments: DEPARTMENTS, closedDepartments: CLOSED_DEPARTMENTS'
     : 'allowedEvents: ALLOWED_EVENTS'
-  const { post, ...config } = runInNewContext(`${code}\n;({ post: doPost, ${settings} })`, {
-    SpreadsheetApp: { getActiveSpreadsheet: () => book, flush() {} },
-    ContentService: { MimeType: {}, createTextOutput: text => ({ setMimeType: () => JSON.parse(text) }) },
+  const { post, setupAndTest, ...config } = runInNewContext(`${code}\n;({ post: doPost, setupAndTest, ${settings} })`, {
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: key => properties.get(key),
+        setProperty: (key, value) => properties.set(key, value),
+      }),
+    },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => inEditor ? book : null,
+      openById(id) {
+        if (id !== name) throw new Error('Incorrect destination')
+        return book
+      },
+      flush() {},
+    },
+    ContentService: {
+      MimeType: {},
+      createTextOutput: text => ({ setMimeType() { return this }, getContent: () => text }),
+    },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     CacheService: { getScriptCache: () => ({ get: key => cache.get(key), put: (key, value) => cache.set(key, value) }) },
     Utilities: {
@@ -142,9 +179,17 @@ function deployment(name) {
   return {
     tabs,
     ...config,
+    runSetup() {
+      inEditor = true
+      try {
+        setupAndTest()
+      } finally {
+        inEditor = false
+      }
+    },
     submit(data) {
       const contents = JSON.stringify(data)
-      return post({ postData: { contents }, contentLength: Buffer.byteLength(contents) })
+      return JSON.parse(post({ postData: { contents }, contentLength: Buffer.byteLength(contents) }).getContent())
     },
   }
 }
@@ -157,6 +202,34 @@ const registration = {
   id: 'entry-1', event: 'mock-workshop', email: message.email,
   rows: [['Email', message.email], ['Notes', '=1+1']],
 }
+
+test('editor setup binds each web app and labels its test without opening registration', () => {
+  const join = deployment('Code', null)
+  assert.equal(join.submit(application).ok, false)
+  assert.equal(join.tabs.size, 0)
+  join.runSetup()
+  assert.equal(join.tabs.get('Applications').rows[1][1], "'GENESIS SETUP TEST")
+  assert.equal(join.submit(application).ok, true)
+  const events = deployment('Registrations', null)
+  events.runSetup()
+  assert.equal(events.tabs.get('setup-test').rows[1][1], "'GENESIS SETUP TEST")
+  assert.equal(events.submit({ ...registration, event: 'setup-test', allowedEvents: ['setup-test'] }).error, 'closed')
+  assert.equal(events.tabs.get('setup-test').rows.length, 2)
+})
+
+test('setup refuses to redirect an existing binding and Join refuses mismatched headers', () => {
+  for (const name of ['Code', 'Registrations']) {
+    const app = deployment(name, 'other-sheet')
+    assert.throws(app.runSetup, /configured/)
+    assert.equal(app.tabs.size, 0)
+  }
+  const join = deployment('Code')
+  join.runSetup()
+  const { rows } = join.tabs.get('Applications')
+  rows[0][4] = 'Unexpected'
+  assert.equal(join.submit(application).ok, false)
+  assert.equal(rows.length, 2)
+})
 
 // Change only this test's in-memory copy, so successful sign-ups can be
 // tested even when the public schedule has no open registrations.
@@ -225,6 +298,30 @@ test('the Apps Script allowlist matches the website’s internal registration fo
     if (!internal.includes(slug)) assert.equal(submit({ ...registration, event: slug }).error, 'closed')
   }
   assert.equal(tabs.size, 0)
+})
+
+test('individual and team forms save their actual question labels and answers in separate tabs', async () => {
+  const config = { define: { 'import.meta.env.VITE_EVENTS_SHEET_URL': JSON.stringify('https://mock.invalid/registration') } }
+  const { module: { submitRegistration } } = await runnerImport('./src/features/events/registration.js', config)
+  const { module: { flatValues, registrationSchema } } = await runnerImport('./src/features/events/schema.js', config)
+  const app = mockRegistrations('workshop', 'hackathon')
+  fetch.mock.mockImplementation(async (_, request) => Response.json(app.submit(JSON.parse(request.body))))
+  const member = { name: 'Test lead', email: 'lead@example.invalid', school: 'Test', course: 'IT', year: '1st' }
+  const other = { ...member, name: 'Test member', email: 'other@example.invalid' }
+  const cases = [
+    ['workshop', basicForm(), { ...member, member: 'Not yet', consent: true }, 'Student email', member.email],
+    ['hackathon', hackathonForm(), {
+      teamSize: 'Team of 2', teamName: 'Example', members: [member, other],
+      rule1: true, rule2: true, rule3: true, rule4: true,
+    }, 'Member 2 · Student email', other.email],
+  ]
+  for (const [slug, form, values, label, email] of cases) {
+    registrationSchema(form, values).parse(flatValues(values))
+    await submitRegistration({ event: { slug, title: slug }, form, values, id: 'mock-entry' })
+    const [headers, row] = app.tabs.get(slug).rows
+    assert.equal(row[headers.indexOf(label)], "'" + email)
+    assert.equal(row.length, headers.length)
+  }
 })
 
 test('an empty allowlist closes registration and an active list rejects unlisted events', () => {

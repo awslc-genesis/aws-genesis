@@ -29,7 +29,33 @@ const CLOSED = []
 // is enabled in src/features/events/data/events.js and sign-ups are confirmed.
 const ALLOWED_EVENTS = []
 
+// Bind this editor's spreadsheet, then test a single dummy registration.
+// The test event is never added to the public registration allowlist.
+function setupAndTest() {
+  const id = SpreadsheetApp.getActiveSpreadsheet().getId()
+  const settings = PropertiesService.getScriptProperties()
+  const previous = settings.getProperty('SPREADSHEET_ID')
+  if (previous && previous !== id) throw new Error('Check the configured event spreadsheet.')
+  settings.setProperty('SPREADSHEET_ID', id)
+
+  const email = 'genesis-event@example.invalid'
+  const contents = JSON.stringify({
+    id: 'event-setup-' + Date.now(),
+    event: 'setup-test',
+    email,
+    rows: [['Full name', 'GENESIS SETUP TEST'], ['Student email', email]],
+  })
+  const response = handleRegistration_({ postData: { contents } }, ['setup-test'])
+  const result = JSON.parse(response.getContent())
+  if (!result.ok) throw new Error(result.error)
+  console.log('GENESIS SETUP TEST saved to setup-test.')
+}
+
 function doPost(event) {
+  return handleRegistration_(event, ALLOWED_EVENTS)
+}
+
+function handleRegistration_(event, allowedEvents) {
   const body = event && event.postData && event.postData.contents
   if (typeof body !== 'string' || event.contentLength > MAX_BYTES || body.length > MAX_BYTES) {
     return reply({ ok: false, error: 'Invalid request' })
@@ -44,7 +70,7 @@ function doPost(event) {
   // Spam bots fill in this hidden field; pretend it worked and save nothing.
   if (data && data.website) return reply({ ok: true })
   if (!isValid(data)) return reply({ ok: false, error: 'Invalid registration' })
-  if (CLOSED.includes(data.event) || !ALLOWED_EVENTS.includes(data.event)) {
+  if (CLOSED.includes(data.event) || !allowedEvents.includes(data.event)) {
     return reply({ ok: false, error: 'closed' })
   }
 
@@ -148,7 +174,9 @@ function asText(value) {
 }
 
 function getSheet(slug) {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet()
+  const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID')
+  if (!id) throw new Error('Run setupAndTest in the event script editor first.')
+  const spreadsheet = SpreadsheetApp.openById(id)
   let sheet = spreadsheet.getSheetByName(slug)
   if (!sheet) {
     if (spreadsheet.getSheets().length >= MAX_TABS) throw new Error('Sheet limit reached')
