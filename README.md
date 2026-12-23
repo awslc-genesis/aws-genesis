@@ -48,7 +48,8 @@ src/
   features/                 sections grouped by topic, each with components/ and an index.js
     contact/  events/  join/  partners/  team/
   pages/                    one folder per page (Home/Home.jsx, Home/index.js)
-  app/router.jsx            every page and its URL
+  app/router.jsx            browser router, shared layout and error boundary
+  routes/routeImports.js    page paths and lazy imports
   hooks/                    shared hooks (useReveal)
   utils/                    helpers (cn, motion, pageReveal)
   config/                   site data (navigation links)
@@ -62,7 +63,7 @@ that re-exports it, so imports stay short: `import Navbar from '@/components/lay
 
 - Import from `src` with the `@/` alias: `import PageLayout from '@/components/layout/PageLayout'`
 - The Join form saves to Google Sheets; set it up with [integrations/google-sheets](integrations/google-sheets/README.md)
-- Add a page: create `src/pages/About/About.jsx` and `src/pages/About/index.js`, then register it in the `createBrowserRouter` children in `src/app/router.jsx`. Add its menu link in `src/config/navigation.js` if needed.
+- To add a page, register its path and lazy import in [routeImports.js](src/routes/routeImports.js). Add a menu link in `src/config/navigation.js` if needed.
 - Add a shadcn component: `npx shadcn@latest add card` (it lands in `src/components/ui`)
 - Add a React Bits component: `npx shadcn@latest add @react-bits/<Name>-JS-CSS` lands it in `src/components`; move it into `src/components/animations/<Name>/` with an `index.js`
 
@@ -71,6 +72,10 @@ that re-exports it, so imports stay short: `import Navbar from '@/components/lay
 - Edit public profiles in `src/features/team/data/people.js` and team membership in
   `departments.js` beside it. Missing portraits fall back to initials. Keep
   personal emails, phone numbers and emergency contacts out of these files.
+- [Meet the Leads](src/features/team/components/TeamSection.jsx) pairs large portraits
+  with quotes on the homepage. The smaller white frames belong to the
+  [Core Team cards](src/features/team/components/DepartmentCard.jsx) on `/team`.
+  Size portraits in those layouts so a change to one leaves the other intact.
 - Department links use `/team/:department`. Open teams link to
   `/join?department=slug`. Follow the [recruitment instructions](integrations/google-sheets/README.md#opening-and-closing-recruitment)
   to update both the site and the Apps Script that accepts applications.
@@ -79,10 +84,28 @@ that re-exports it, so imports stay short: `import Navbar from '@/components/lay
   Update the credit comment in `index.html` with each brand and source URL.
 - Edit `src/features/events/data/events.js` for event listings. Add any new
   internal registration slug to `ALLOWED_EVENTS` in `Registrations.gs`.
-- `src/config/contact.js` supplies the public contact address and the default
-  email recipient. Server settings are documented in `.env.example`.
-- Run `npm test` for the local form checks. They use simulated services.
-  The dev server uses actual configured services when a valid form is sent.
+
+## How to check form delivery
+
+| Form | Where it goes | What to check |
+| --- | --- | --- |
+| [Join](src/features/join/submitApplication.js) | [Membership script](integrations/google-sheets/Code.gs) → `Applications` | Match the eight headers and the department's recruitment setting. |
+| [Event registration](src/features/events/registration.js) | [Events script](integrations/google-sheets/Registrations.gs) → a tab named for the event slug | Check the site's registration flag and the script's allowlist. An empty allowlist closes all events. |
+| [Contact](src/features/contact/sendMessage.js) | [Server function](api/contact.js) → Resend | Check the server's sender, recipient and key settings in [.env.example](.env.example). The default inbox comes from [contact.js](src/config/contact.js). |
+
+Run `npm test` for offline checks. A configured dev server can write real rows
+and send real email. For a live check, use labeled dummy data and confirm
+the row or delivery in the destination. Exclude test rows from counts.
+
+Vercel deploys the website and Contact function. Publish each Apps Script
+separately at its existing URL. Follow the [binding and testing guide](integrations/google-sheets/README.md#binding-and-testing-the-two-scripts)
+when changing either script.
+
+If the Contact function logs a Resend 403, match its timestamp and error
+category to the request in [Resend logs](https://resend.com/logs). The test
+sender can reach only the account owner's inbox. Use a verified sender
+domain for other recipients. Keep credentials, response links, request
+bodies and private troubleshooting notes out of Git.
 
 ## Collaborating with Git
 

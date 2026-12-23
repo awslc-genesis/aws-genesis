@@ -15,7 +15,7 @@ function MemberRow({ member }) {
   return (
     <li data-member className="grid gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,3fr)_minmax(0,4fr)] lg:gap-16">
       <div>
-        <Portrait person={member} className="size-44 sm:size-52" />
+        <Portrait person={member} className="w-full max-w-[22rem] lg:max-w-[30rem]" />
         <h3 className="type-h3 mt-6">{member.name}</h3>
         <p className="type-body mt-3 text-ink/60">
           {member.role}
@@ -63,7 +63,7 @@ export default function TeamSection({ className }) {
   )
 
   return (
-    <section ref={root} id="team" aria-labelledby="team-title" className={cn('text-ink', className)}>
+    <section ref={root} id="team" aria-labelledby="team-title" className={cn('scroll-mt-24 text-ink', className)}>
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <h2 id="team-title" className="type-h2 overflow-hidden pb-[0.1em]">
           <span data-team-line className="block">

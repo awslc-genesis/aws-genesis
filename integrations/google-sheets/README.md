@@ -7,7 +7,8 @@ which adds it as a row in a Google Sheet. The sheet itself can stay private.
 
 1. Create a Google Sheet with the account that should own the applications.
 2. In the sheet, open **Extensions → Apps Script**. Replace everything in
-   `Code.gs` with the contents of [Code.gs](Code.gs) and save.
+   `Code.gs` with the contents of [Code.gs](Code.gs) and save. Run
+   `setupAndTest` in the editor as described below.
 3. Choose **Deploy → New deployment**, then the gear icon → **Web app**:
    - Execute as: **Me**
    - Who has access: **Anyone**
@@ -18,8 +19,29 @@ which adds it as a row in a Google Sheet. The sheet itself can stay private.
      restart `npm run dev`.
    - On Vercel: **Project → Settings → Environment Variables**, add
      `VITE_JOIN_SHEET_URL`, then redeploy.
-6. Send a test application. An **Applications** tab with the headings appears
-   on the first one.
+6. Verify a labeled test application from the website after deployment.
+   Exclude test submissions when counting members.
+
+## Binding and testing the two scripts
+
+Run `setupAndTest` once in each bound editor, including when upgrading an
+older installation. Review Google's authorization prompt before continuing.
+The function saves its parent spreadsheet ID as the script property
+`SPREADSHEET_ID`. The web handler opens that ID because
+[bound script methods](https://developers.google.com/apps-script/guides/bound#special_methods)
+such as `getActiveSpreadsheet()` are unavailable in a web app.
+Never put this ID in a submitted form or a client environment variable.
+
+Each run appends one **GENESIS SETUP TEST** row. Membership uses
+`Applications` and events use `setup-test`. The event test runs inside
+the editor and leaves the public event list unchanged. Check the execution log
+and the row in the correct workbook. If the stored ID differs from the
+parent ID, verify the project and its Script Properties before retrying.
+For a setup without test data, set the property manually in Project Settings.
+
+An editor test verifies the write path. HTTP access to the deployed web app
+and the website environment still require separate verification. Keep response
+sheets restricted to authorized staff before collecting personal information.
 
 ## Changing it later
 
@@ -59,12 +81,13 @@ no `registerUrl` pointing to an outside form) send anything here.
 1. Create a **separate** Google Sheet for registrations (a script can only
    have one `doPost`, so it can't share the Join sheet's script).
 2. **Extensions → Apps Script**, replace `Code.gs` with the contents of
-   [Registrations.gs](Registrations.gs), and save.
+   [Registrations.gs](Registrations.gs), save and run `setupAndTest`.
 3. **Deploy → New deployment → Web app**, Execute as **Me**, access
    **Anyone**. Copy the Web app URL.
 4. Set `VITE_EVENTS_SHEET_URL` to that URL in `.env.local` (restart
    `npm run dev`) and in Vercel's Environment Variables (then redeploy).
-5. Send a test registration. A tab named after the event appears with it.
+5. When an approved event is open, verify a labeled test registration on
+   its own tab. While sign-ups are closed, use the editor test above.
 
 ## Adding an event or changing its questions
 
