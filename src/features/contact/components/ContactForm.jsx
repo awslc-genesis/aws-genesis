@@ -8,7 +8,7 @@ import { cn } from '@/utils/cn'
 import { fieldErrors } from '@/utils/fieldErrors'
 
 import { LIMITS } from '../fields'
-import { contactSchema } from '../schema'
+import { contactSchema, partnershipSchema } from '../schema'
 import { sendMessage } from '../sendMessage'
 
 const readValues = form => Object.fromEntries(new FormData(form))
@@ -33,7 +33,8 @@ const HEADER_INPUT = 'block w-full bg-transparent py-3 text-base text-ink outlin
 // The contact form written like a new email: To is the club, the
 // visitor fills in From, Reply-To, Subject and the body. Messages are emailed
 // to the club's inbox by api/contact.js, with Reply-To set to the visitor.
-export default function ContactForm() {
+export default function ContactForm({ partnership = false }) {
+  const schema = partnership ? partnershipSchema : contactSchema
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'sent' | 'failed' | 'limited'
   const formRef = useRef(null)
@@ -45,10 +46,11 @@ export default function ContactForm() {
     if (status === 'sending') return
     const form = event.currentTarget
     const values = readValues(form)
-    const result = contactSchema.safeParse(values)
+    const result = schema.safeParse(values)
     if (!result.success) {
       const found = fieldErrors(result.error)
       setErrors(found)
+      setStatus('idle')
       form.querySelector(`[name="${Object.keys(found)[0]}"]`)?.focus()
       return
     }
@@ -67,14 +69,14 @@ export default function ContactForm() {
   }
 
   const recheck = (form, name) => {
-    const result = contactSchema.safeParse(readValues(form))
+    const result = schema.safeParse(readValues(form))
     const message = result.success ? undefined : fieldErrors(result.error)[name]
     setErrors(current => (current[name] === message ? current : { ...current, [name]: message }))
   }
 
   const onBlur = event => {
     const { name } = event.target
-    if (!(name in contactSchema.shape)) return
+    if (!Object.hasOwn(LIMITS, name)) return
     touched.current.add(name)
     recheck(event.currentTarget, name)
   }
@@ -101,7 +103,7 @@ export default function ContactForm() {
           <span className="flex size-12 items-center justify-center rounded-full bg-ink text-paper">
             <Check className="size-5" strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <p className="type-h3">Message sent.</p>
+          <p className="type-h3">{partnership ? 'Partnership request sent.' : 'Message sent.'}</p>
           <p className="type-body max-w-[36ch] text-ink/65">Thank you. We’ll reply to the email you gave us soon.</p>
           <button
             type="button"
@@ -132,10 +134,10 @@ export default function ContactForm() {
               <span className="type-small break-all">{CLUB_EMAIL}</span>
             </span>
           </div>
-          <HeaderRow id="contact-name" label="From:" error={errors.name}>
-            <input {...field('name')} autoComplete="name" placeholder="Your name" className={HEADER_INPUT} />
+          <HeaderRow id="contact-name" label={partnership ? 'Contact:' : 'From:'} error={errors.name}>
+            <input {...field('name')} autoComplete="name" placeholder={partnership ? 'Your full name' : 'Your name'} className={HEADER_INPUT} />
           </HeaderRow>
-          <HeaderRow id="contact-email" label="Reply-To:" error={errors.email}>
+          <HeaderRow id="contact-email" label={partnership ? 'Email:' : 'Reply-To:'} error={errors.email}>
             <input
               {...field('email')}
               type="email"
@@ -146,18 +148,27 @@ export default function ContactForm() {
               className={HEADER_INPUT}
             />
           </HeaderRow>
-          <HeaderRow id="contact-subject" label="Subject:" error={errors.subject}>
-            <input {...field('subject')} placeholder="Partnership, talk, workshop…" className={cn(HEADER_INPUT, 'font-medium')} />
-          </HeaderRow>
+          {partnership ? (
+            <HeaderRow id="contact-organization" label="Your org:" error={errors.organization}>
+              <input {...field('organization')} autoComplete="organization" placeholder="Organization name" className={HEADER_INPUT} />
+            </HeaderRow>
+          ) : (
+            <HeaderRow id="contact-subject" label="Subject:" error={errors.subject}>
+              <input {...field('subject')} placeholder="Partnership, talk, workshop…" className={cn(HEADER_INPUT, 'font-medium')} />
+            </HeaderRow>
+          )}
 
-          <label htmlFor="contact-message" className="sr-only">
-            Message
+          <label htmlFor="contact-message" className={partnership ? 'type-small block px-4 pt-4 font-medium sm:px-6' : 'sr-only'}>
+            {partnership ? 'Collaboration idea' : 'Message'}
           </label>
           <textarea
             {...field('message')}
-            rows={10}
-            placeholder={'Hi Genesis,\n\n'}
-            className="block min-h-[18rem] w-full resize-y bg-transparent px-4 py-5 text-base leading-relaxed text-ink outline-none placeholder:text-ink/50 focus-visible:inset-ring focus-visible:inset-ring-ink sm:px-6"
+            rows={partnership ? 5 : 10}
+            placeholder={partnership ? 'What would you like to organize together? Who would it help?' : 'Hi Genesis,\n\n'}
+            className={cn(
+              'block w-full resize-y bg-transparent px-4 text-base leading-relaxed text-ink outline-none placeholder:text-ink/50 focus-visible:inset-ring focus-visible:inset-ring-ink sm:px-6',
+              partnership ? 'min-h-36 pt-2 pb-5' : 'min-h-[18rem] py-5',
+            )}
           />
 
           {/* Trap for spam bots: people never see or reach this field, and the
@@ -179,7 +190,9 @@ export default function ContactForm() {
                 ? 'Your message wasn’t sent. It’s still here, so please try again.'
                 : status === 'limited'
                   ? 'Too many messages for now. Please wait a few minutes before sending another.'
-                  : errors.message || 'Goes straight to the Genesis inbox. We reply to your Reply-To address.'}
+                  : errors.message || (partnership
+                    ? 'Your request goes to the Genesis inbox.'
+                    : 'Goes straight to the Genesis inbox. We reply to your Reply-To address.')}
             </p>
             <button
               type="submit"
@@ -187,7 +200,7 @@ export default function ContactForm() {
               className="btn btn-dark h-10 w-full shrink-0 px-5 sm:w-auto"
             >
               <Send aria-hidden="true" />
-              {status === 'sending' ? 'Sending…' : 'Send'}
+              {status === 'sending' ? 'Sending…' : partnership ? 'Send request' : 'Send'}
             </button>
           </div>
         </form>

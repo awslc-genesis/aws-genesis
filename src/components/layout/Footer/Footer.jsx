@@ -4,14 +4,20 @@ import { ArrowUpRight } from 'lucide-react'
 import DitherClouds from '@/components/animations/DitherClouds'
 import TechText from '@/components/animations/TechText'
 import TransitionLink from '@/components/common/TransitionLink'
-import { NAV_LINKS } from '@/config/navigation'
+import { NAV_LINKS, PARTNERSHIP_LINK } from '@/config/navigation'
 import { isCoarsePointer } from '@/utils/motion'
 import { FOOTER_TONES } from './footerTones'
 import useFooterMotion from './useFooterMotion'
 
 const COLUMNS = [
   { title: 'Club', links: NAV_LINKS.slice(0, 3) },
-  { title: 'Get involved', links: NAV_LINKS.slice(3) },
+  { title: 'Get involved', links: [...NAV_LINKS.slice(3), PARTNERSHIP_LINK] },
+]
+
+const DEVELOPERS = [
+  { name: '3stannn', portfolio: 'https://thristanbumagat.vercel.app/' },
+  { name: 'sudo-paoo', portfolio: 'https://kingpaolofranco.dev/' },
+  { name: 'Lifra.devs', portfolio: 'https://lifradevs.com/' },
 ]
 
 const YEAR = new Date().getFullYear()
@@ -27,7 +33,7 @@ export default function Footer({ tone = 'light' }) {
     // footer's background shows in its corners.
     <footer ref={root} className={`relative z-[5] -mt-16 overflow-hidden pt-16 ${t.footer}`}>
       <div className="page-gutters pt-16 sm:pt-24">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-[2fr_1fr_1fr] md:gap-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[2fr_1fr_1fr_1fr] lg:gap-12">
           <div className="col-span-2 md:col-span-1">
             <p className="type-h3">Start your Day One</p>
             <p className={`type-caption mt-3 max-w-[38ch] ${t.lede}`}>
@@ -52,6 +58,24 @@ export default function Footer({ tone = 'light' }) {
               </ul>
             </nav>
           ))}
+
+          <section id="developers" aria-labelledby="developers-title" className="col-span-2 scroll-mt-36 md:col-span-1">
+            <h2 id="developers-title" className={`type-label ${t.label}`}>Developers</h2>
+            <ul className="type-caption mt-4 flex flex-wrap gap-x-6 md:block md:space-y-1">
+              {DEVELOPERS.map(({ name, portfolio }) => (
+                <li key={name}>
+                  <a href={portfolio} target="_blank" rel="noreferrer" className={`group gap-1.5 ${linkClass}`}>
+                    {name}
+                    <ArrowUpRight
+                      className="size-3.5 transition-transform duration-300 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
 
         {/* TechText scales its canvas to fit this box. The 900px size is an upper bound. */}

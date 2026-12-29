@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { useSearchParams } from 'react-router'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { ArrowDown } from 'lucide-react'
@@ -9,6 +10,7 @@ import TransitionLink from '@/components/common/TransitionLink'
 import { CLUB_EMAIL } from '@/config/contact'
 import Footer from '@/components/layout/Footer'
 import Navbar from '@/components/layout/Navbar'
+import PageLayout from '@/components/layout/PageLayout'
 import { ContactForm } from '@/features/contact'
 import useReveal from '@/hooks/useReveal'
 import { isCoarsePointer } from '@/utils/motion'
@@ -18,9 +20,37 @@ import { pageTitle } from '@/config/seo'
 
 gsap.registerPlugin(useGSAP)
 
+export default function Contact() {
+  const [search] = useSearchParams()
+  return search.get('topic') === 'partnership' ? <PartnershipInquiry /> : <GeneralContact />
+}
+
+function PartnershipInquiry() {
+  return (
+    <PageLayout title="Partner with Genesis">
+      <Seo
+        title={pageTitle('Partner with Genesis')}
+        path="/contact"
+        description="Propose a workshop, campus event or community project with AWS Learning Club – Genesis at Tarlac State University."
+      />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 page-gutters pt-16 pb-24 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] lg:gap-20 lg:pb-36">
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <h2 className="type-h2 pb-[0.1em]">
+            Partner with <span className="text-genesis-gradient type-accent">Genesis</span>
+          </h2>
+          <p className="type-lede mt-6 max-w-[36ch] text-ink/70">
+            Tell us what your organization wants to do with our students. We’ll review your idea and reply by email.
+          </p>
+        </div>
+        <ContactForm partnership />
+      </div>
+    </PageLayout>
+  )
+}
+
 // Contact page: a cloud hero with one big line, then a "Get in touch" section
 // with the message written like a new email in a mail app.
-export default function Contact() {
+function GeneralContact() {
   const root = useRef(null)
   useReveal(root)
 

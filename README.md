@@ -48,14 +48,14 @@ Use `npm run build` for deployment. After Vite builds the browser app, the same 
 ```
 public/                     static files served as-is (favicon, icons)
 src/
-  assets/images/            images imported in code (logo, partner logos)
+  assets/images/            club logo, event artwork and officer portraits
   components/
     animations/             React Bits effects (DitherClouds, TiltedCard, ...)
     common/                 small shared pieces (AwsLogo, SplitWords, TransitionLink)
     layout/                 site chrome (Navbar, Footer, PageLayout, PageTransition)
     ui/                     shadcn/ui components
   features/                 sections grouped by topic, each with components/ and an index.js
-    contact/  events/  join/  partners/  team/
+    contact/  events/  join/  team/
   pages/                    one folder per page (Home/Home.jsx, Home/index.js)
   app/router.jsx            browser router, shared layout and error boundary
   routes/routeImports.js    page paths and lazy imports
@@ -88,9 +88,10 @@ that re-exports it, so imports stay short: `import Navbar from '@/components/lay
 - Department links use `/team/:department`. Open teams link to
   `/join?department=slug`. Follow the [recruitment instructions](integrations/google-sheets/README.md#opening-and-closing-recruitment)
   to update both the site and the Apps Script that accepts applications.
-- The partner logo list lives in `src/features/partners/partners.js`. Provide
-  dimensions at the original aspect ratio and use `scale` for optical sizing.
-  Update the credit comment in `index.html` with each brand and source URL.
+- The [partnership invitation](src/pages/Home/components/Partnerships.jsx) and
+  footer lead to `/contact?topic=partnership`. Requests go to the club inbox
+  through the existing Contact service. Officers review each proposal before
+  any organization is listed publicly.
 - Edit `src/features/events/data/events.js` for event listings. Add any new
   internal registration slug to `ALLOWED_EVENTS` in `Registrations.gs`.
 

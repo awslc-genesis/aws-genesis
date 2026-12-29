@@ -84,6 +84,14 @@ const LIST = [
         photoWidth: 2000,
         photoHeight: 2000,
       },
+      {
+        name: 'Lady Charlote A. Nano',
+        role: 'Director for Student Initiatives, AWS BuildHERS+ Community',
+        bio: 'Cha is a fourth-year computer science student at the Technological University of the Philippines – Manila. She works in front-end development and UI/UX design and previously served as co-captain and chief finance officer of AWS Cloud Club – HUGO.',
+        photoFile: 'awslc-101-nano.png',
+        photoWidth: 715,
+        photoHeight: 894,
+      },
     ],
     about: [
       'After a welcome from club lead Kacey Francisco, get to know other students through Human Bingo and a drawing game.',
