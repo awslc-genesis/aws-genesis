@@ -18,7 +18,7 @@ import useReveal from '@/hooks/useReveal'
 import { cn } from '@/utils/cn'
 import NotFound from '@/pages/NotFound'
 import Seo, { JsonLd } from '@/components/common/Seo'
-import { pageTitle } from '@/config/seo'
+import { absoluteUrl, pageTitle } from '@/config/seo'
 import { eventJsonLd } from './eventJsonLd'
 
 const DATE = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
@@ -40,6 +40,9 @@ function EventPage({ event }) {
   const reg = registrationState(event)
   const photo = photoOf(event)
   const poster = event.poster && photo
+  const image = photo ? { url: absoluteUrl(photo), width: event.photoWidth, height: event.photoHeight } : undefined
+  const schema = eventJsonLd(event, image?.url)
+  const schedule = event.date && [formatDates(event), event.time, event.shortPlace || event.place].filter(Boolean).join(' · ')
   const facts = [
     { label: 'Date', value: event.date ? formatDates(event) : 'TBA' },
     event.time && { label: 'Time', value: event.time },
@@ -50,8 +53,13 @@ function EventPage({ event }) {
 
   return (
     <PageLayout title={event.title}>
-      <Seo title={pageTitle(event.title)} path={`/events/${event.slug}`} />
-      <JsonLd data={eventJsonLd(event)} />
+      <Seo
+        title={pageTitle(event.shortTitle ? `${event.shortTitle} ${event.type}` : event.title)}
+        description={schedule ? `${event.summary} ${schedule}` : event.summary}
+        path={`/events/${event.slug}`}
+        image={image}
+      />
+      {schema && <JsonLd data={schema} />}
       <div ref={root} className={cn('page-gutters pb-24 sm:pb-36', poster ? 'pt-10' : 'pt-12 sm:pt-16')}>
         <TransitionLink
           to="/events"
@@ -101,7 +109,7 @@ function EventPage({ event }) {
                 src={photo}
                 width={event.photoWidth}
                 height={event.photoHeight}
-                alt=""
+                alt={poster ? `${event.shortTitle || event.title} event poster` : ''}
                 className={cn(poster ? 'h-auto w-full' : 'size-full object-cover', status === 'past' && 'grayscale')}
               />
             ) : (

@@ -23,7 +23,11 @@ export default function About() {
 
   return (
     <PageLayout title="About Genesis">
-      <Seo title={pageTitle('About')} path="/about" />
+      <Seo
+        title={pageTitle('About the Club')}
+        path="/about"
+        description="Learn how AWS Learning Club – Genesis helps Tarlac State University students build cloud skills, work on projects and prepare for tech careers."
+      />
       <div ref={root} className="page-gutters py-24 sm:py-36">
         {/* Mission, with the AWS logo beside it. */}
         <div className="grid items-start gap-14 lg:grid-cols-[minmax(0,1fr)_min(42rem,45vw)] lg:gap-20">

@@ -1,50 +1,59 @@
-// Writes public/robots.txt and public/sitemap.xml before each build (npm "prebuild").
-// Both depend on VITE_SITE_URL, so they're generated rather than committed.
-import { writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import { loadEnv, runnerImport } from 'vite'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { build } from 'vite'
 
-import { EVENTS } from '../src/features/events/data/events.js'
-import { siteUrlFrom } from '../src/config/seo.js'
+// Use Vite's production asset names and environment for the static pages, too.
+// Keep the renderer outside dist so only the client and public HTML are served.
+await build({
+  logLevel: 'warn',
+  build: {
+    ssr: 'scripts/render-pages.jsx',
+    outDir: 'dist-ssr',
+    copyPublicDir: false,
+    target: 'node22',
+    rolldownOptions: { output: { codeSplitting: false, entryFileNames: 'render.mjs' } },
+  },
+})
 
-const root = fileURLToPath(new URL('..', import.meta.url))
-const publicDir = new URL('../public/', import.meta.url)
+const { render, paths, SITE_URL, ALLOW_INDEXING } = await import('../dist-ssr/render.mjs')
+const dist = new URL('../dist/', import.meta.url)
+const template = await readFile(new URL('index.html', dist), 'utf8')
+const headSlot = '<meta data-seo-default name="robots" content="noindex" />'
+const rootSlot = '<div id="root"></div>'
+if (!template.includes(headSlot) || !template.includes(rootSlot)) throw new Error('Missing static page template slots')
+if (new URL(SITE_URL).origin !== SITE_URL) throw new Error('VITE_SITE_URL must be a site origin')
+if (new Set(paths).size !== paths.length) throw new Error('Duplicate public page')
 
-// Same .env files and Vercel variables the build reads.
-const siteUrl = siteUrlFrom(loadEnv('production', root, 'VITE_'))
+for (const path of [...paths, '/404']) {
+  if (path !== '/' && !/^([/][a-z0-9-]+)+$/.test(path)) throw new Error(`Invalid public path: ${path}`)
+  const markup = render(path)
+  const head = markup.match(/<head>(.*?)<\/head>/s)?.[1]
+  const body = markup.match(/<body>(.*)<\/body>/s)?.[1]
+  const missing = path === '/404'
+  if (!head || !body || !body.includes('<main') ||
+      head.includes('content="noindex"') !== (missing || !ALLOW_INDEXING) ||
+      (!missing && !head.includes(`rel="canonical" href="${SITE_URL}${path}"`))) {
+    throw new Error(`Invalid rendered page: ${path}`)
+  }
 
-// The team data imports portraits, so load it through Vite, as the tests do.
-const config = { resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } } }
-const { module: { departments } } = await runnerImport('./src/features/team/data/departments.js', config)
+  // Preserve Vite's client scripts, styles, and the shared icons. Mark only
+  // the page metadata for replacement by React when the route is interactive.
+  const tags = head.replace(/<(title|meta|link)\b/g, '<$1 data-seo-default')
+  const html = template.replace(headSlot, () => tags).replace(rootSlot, () => `<div id="root">${body}</div>`)
+  const target = new URL(path === '/' ? 'index.html' : `${path.slice(1)}.html`, dist)
+  await mkdir(new URL('.', target), { recursive: true })
+  await writeFile(target, html)
+}
 
-const paths = [
-  '/',
-  '/about',
-  '/team',
-  ...departments.map(department => `/team/${department.slug}`),
-  '/events',
-  ...EVENTS.map(event => `/events/${event.slug}`),
-  '/resources',
-  '/contact',
-  '/join',
-]
-
-const escapeXml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-const urls = paths.map(path => `  <url><loc>${escapeXml(`${siteUrl}${path}`)}</loc></url>`).join('\n')
-
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+const urls = paths.map(path => `  <url><loc>${SITE_URL}${path}</loc></url>`).join('\n')
+await writeFile(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
 </urlset>
-`
-
-// Allow everything: the noindex meta tag, not robots.txt, keeps the site out of search until launch.
-const robots = `User-agent: *
+`)
+// Crawlers must be able to read noindex on previews.
+await writeFile(new URL('robots.txt', dist), `User-agent: *
 Allow: /
 
-Sitemap: ${siteUrl}/sitemap.xml
-`
-
-await writeFile(new URL('sitemap.xml', publicDir), sitemap)
-await writeFile(new URL('robots.txt', publicDir), robots)
-console.log(`SEO files: ${paths.length} URLs for ${siteUrl}`)
+Sitemap: ${SITE_URL}/sitemap.xml
+`)
+console.log(`Generated ${paths.length} pages for ${SITE_URL} (indexing ${ALLOW_INDEXING ? 'on' : 'off'}) and a 404 page`)

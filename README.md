@@ -2,7 +2,7 @@
 
 Official website of the AWS Learning Club – Genesis, Tarlac State University.
 
-Planned domain: **aws-genesis.com** (deployed on Vercel).
+Live site [aws-genesis.dev](https://aws-genesis.dev) on Vercel.
 
 ## Tech stack
 
@@ -32,7 +32,16 @@ Open http://localhost:5173.
 | `npm run build`   | Build for production into `dist` |
 | `npm run preview` | Preview the production build     |
 | `npm run lint`    | Lint the code                    |
-| `npm test`        | Run offline form checks          |
+| `npm test`        | Run offline form and SEO checks  |
+
+## Search visibility
+
+Use `npm run build` for deployment. After Vite builds the browser app, the same React pages generate static HTML, `404.html`, `robots.txt` and `sitemap.xml` in `dist`. Vercel serves those files with clean URLs. Keep the generated files out of Git.
+
+- Set `VITE_SITE_URL=https://aws-genesis.dev` and `VITE_ALLOW_INDEXING=true` in Production only. Rebuild after changing either setting. Previews and local builds default to `noindex`.
+- Public pages come from `MENU_LINKS`, the department directory and the event list. Add a unique title and description to each page’s `Seo` component. Use the public URL without a trailing slash except for the homepage.
+- Confirm the date, local time and street address before publishing event details. Undated sessions still have public pages, but omit scheduled event markup.
+- Inspect [the sitemap](https://aws-genesis.dev/sitemap.xml) after a release. It excludes API endpoints, form responses and the 404 page.
 
 ## Project structure
 

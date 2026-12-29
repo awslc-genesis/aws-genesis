@@ -79,7 +79,11 @@ export default function Events() {
 
   return (
     <PageLayout title="Events">
-      <Seo title={pageTitle('Events')} path="/events" />
+      <Seo
+        title={pageTitle('Events and Workshops')}
+        path="/events"
+        description="Find AWS Learning Club – Genesis events at Tarlac State University, from orientation and cloud workshops to talks on AWS certification and careers."
+      />
       <div ref={root} className="page-gutters pt-16 pb-24 sm:pt-24 sm:pb-36">
         <header className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
           <div>

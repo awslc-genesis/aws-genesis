@@ -107,6 +107,8 @@ export default function JoinForm() {
 
   return (
     <form
+      method="post"
+      inert={import.meta.env.SSR}
       noValidate
       onSubmit={handleSubmit}
       onChange={handleChange}

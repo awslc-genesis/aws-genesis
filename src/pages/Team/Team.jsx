@@ -14,7 +14,11 @@ export default function Team() {
 
   return (
     <PageLayout title="Core Team">
-      <Seo title={pageTitle('Core Team')} path="/team" />
+      <Seo
+        title={pageTitle('Core Team')}
+        path="/team"
+        description="Meet the student officers leading AWS Learning Club – Genesis at TSU. Explore the executive team and the work of each department."
+      />
       <div ref={root} className="page-gutters mx-auto max-w-6xl pt-12 pb-24 sm:pt-20 sm:pb-36">
         <header data-reveal className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <h2 className="type-display">

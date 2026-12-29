@@ -38,7 +38,7 @@ function DepartmentProfile({ department }) {
   const { lead, members, name, description } = department
   return (
     <PageLayout title={name}>
-      <Seo title={pageTitle(name)} path={`/team/${department.slug}`} />
+      <Seo title={pageTitle(name)} path={`/team/${department.slug}`} description={description} />
       <div ref={root} className="page-gutters pt-4 pb-24 sm:pt-8 sm:pb-36">
         <TransitionLink className="btn btn-quiet -ml-3" to="/team">
           <ArrowLeft aria-hidden="true" /> All teams

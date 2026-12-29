@@ -84,7 +84,11 @@ export default function Resources() {
 
   return (
     <PageLayout title="Resources">
-      <Seo title={pageTitle('Resources')} path="/resources" />
+      <Seo
+        title={pageTitle('Cloud Learning Resources')}
+        path="/resources"
+        description="Start learning AWS with free courses, hands-on labs, certification guides and workshops selected for students by AWS Learning Club – Genesis."
+      />
       <div ref={root} className="page-gutters py-24 sm:py-36">
         {GROUPS.map((group, g) => (
           <section key={group.title} aria-labelledby={`resources-${group.title}`} className={g > 0 ? 'mt-24 sm:mt-32' : ''}>

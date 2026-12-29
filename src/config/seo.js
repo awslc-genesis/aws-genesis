@@ -1,8 +1,5 @@
-// Site-wide SEO settings. The helpers take an env object so the build tools
-// (vite.config.js, scripts/generate-seo-files.mjs) read the same rules in Node.
-
-// Vercel production URL, used until VITE_SITE_URL points at the final domain.
-export const PRODUCTION_URL = 'https://aws-genesis.vercel.app'
+// The browser and static renderer use the same production address.
+export const PRODUCTION_URL = 'https://aws-genesis.dev'
 
 export const siteUrlFrom = env => (env?.VITE_SITE_URL || PRODUCTION_URL).replace(/\/+$/, '')
 
@@ -16,10 +13,10 @@ export const ALLOW_INDEXING = allowIndexingFrom(env)
 
 export const SITE_NAME = 'AWS Learning Club - Genesis'
 export const TAGLINE = 'New Beginnings. Endless Possibilities.'
-export const HOME_TITLE = SITE_NAME
+export const HOME_TITLE = `${SITE_NAME} | Tarlac State University`
 export const pageTitle = name => `${name} · ${SITE_NAME}`
 export const DEFAULT_DESCRIPTION =
-  'Join AWS Genesis, the student-led AWS community at Tarlac State University. Learn, build, and explore cloud technologies with future innovators.'
+  'AWS Learning Club – Genesis brings Tarlac State University students together to learn cloud computing, build AWS projects and join hands-on workshops.'
 
 export const DEFAULT_OG_IMAGE = { url: `${SITE_URL}/og-image.png`, width: 1200, height: 630 }
 export const LOGO_URL = `${SITE_URL}/logo-512.png`
@@ -33,9 +30,21 @@ export const absoluteUrl = path => `${SITE_URL}${path.startsWith('/') ? path : `
 // schema.org Organization for Home. sameAs is added once SOCIAL_LINKS is filled in.
 export const ORGANIZATION = {
   '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
   name: SITE_NAME,
+  alternateName: ['AWSLC Genesis', 'AWS Genesis'],
   url: `${SITE_URL}/`,
   logo: LOGO_URL,
   description: DEFAULT_DESCRIPTION,
   ...(SOCIAL_LINKS.length > 0 && { sameAs: SOCIAL_LINKS }),
+}
+
+export const WEBSITE = {
+  '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
+  url: `${SITE_URL}/`,
+  name: SITE_NAME,
+  alternateName: ORGANIZATION.alternateName,
+  publisher: { '@id': ORGANIZATION['@id'] },
+  inLanguage: 'en',
 }
