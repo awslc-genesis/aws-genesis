@@ -15,9 +15,10 @@ import { basicForm, hackathonForm } from './forms.js'
 //   title         Event name.
 //   type          Filter label. Hackathons use the team form, others the basic form.
 //   shortTitle    Compact name for the homepage ticket.
+//   shortPlace    Compact venue for the ticket stub.
 //   artwork       Genesis illustration used until a photoFile is supplied.
-//   registration  true if people sign up for it on this site, false if not.
-//                 Only events with true show a form and send to Google Sheets.
+//   registration  true to accept sign-ups. With registerUrl these go to an
+//                 external host. Only the built-in form sends to Google Sheets.
 //   date          First day, 'YYYY-MM-DD'. Leave it out while the date is still
 //                 to be announced; the event then shows as upcoming, 'Date TBA'.
 //   endDate       Last day, for events longer than a day (optional).
@@ -29,16 +30,19 @@ import { basicForm, hackathonForm } from './forms.js'
 //   details       Extra facts shown as a list: [{ label, value }] (optional).
 //   photoFile     Image in src/assets/images/events. Supply photoWidth and
 //                 photoHeight in pixels for the layout before the image loads.
+//   poster        Keep the entire image visible. Use artwork for the small ticket.
+//   speakers      Published speaker profiles with optional artwork and dimensions.
 //   recap         For past events: a link to photos or a write-up (optional).
 //
 // Optional registration settings, used only when registration is true:
-//   closes        Last day to register, 'YYYY-MM-DD'. Otherwise it closes when
-//                 the event starts.
+//   closes        Last day to register, 'YYYY-MM-DD'. Defaults to the event date.
 //   closed        true to close registration early, e.g. when slots run out.
 //   fee           Hackathons only: fee per member in pesos. Adds a Payment step.
 //   paymentInfo   Hackathons only: where to send the fee (GCash number…).
 //   registerUrl   Register somewhere else instead (a Google Form, Luma…): the
 //                 page shows a button to that link and no form.
+//   registerLabel Button text for an external host.
+//   registerNote  Short instructions shown with registration.
 //   form          Your own questions instead of the type's form (see forms.js).
 // ─────────────────────────────────────────────────────────────────────────────
 // The club’s action plan sets out the program, not a confirmed schedule.
@@ -47,15 +51,37 @@ import { basicForm, hackathonForm } from './forms.js'
 const LIST = [
   {
     slug: 'aws-lc-101',
-    title: 'AWS LC 101 – Who? What? Where? Why? How?',
-    shortTitle: 'AWS LC 101',
+    title: 'AWSLC 101: Who? What? Where? Why? How?',
+    shortTitle: 'AWSLC 101',
     type: 'Orientation',
     artwork: 'orbit',
-    registration: false,
-    summary: 'Meet the AWS Learning Club at TSU and find out how to join Genesis.',
+    poster: true,
+    photoFile: 'awslc-101.jpg',
+    photoWidth: 2048,
+    photoHeight: 2048,
+    date: '2027-01-09',
+    time: '1:00–4:00 PM PHT',
+    place: 'Smith Hall AVR, TSU Main Campus, Tarlac City',
+    shortPlace: 'Smith Hall AVR',
+    mode: 'In person',
+    registration: true,
+    registerUrl: 'https://luma.com/m51a5hz7',
+    registerLabel: 'Register on Luma',
+    registerNote: 'The host must approve your request to attend.',
+    summary: 'Meet the Genesis team and find out how to join the AWS Learning Club at TSU.',
+    speakers: [
+      {
+        name: 'Gen Benedict C. Casio',
+        role: 'Director of Technology, AWS Student User Group Philippines',
+        bio: 'Ben leads engineering at BayanHealth and works as a product analyst at Single Thread Health. He builds cloud and serverless tools that help healthcare teams manage clinical and administrative work.',
+        photoFile: 'awslc-101-casio.jpg',
+        photoWidth: 2000,
+        photoHeight: 2000,
+      },
+    ],
     about: [
-      'Who can take part? What does the club do, and where does it meet? We’ll walk through what Genesis offers students and how to get involved.',
-      'Bring your questions about membership, whether you’re curious about the cloud or looking for people to build with.',
+      'After a welcome from club lead Kacey Francisco, get to know other students through Human Bingo and a drawing game.',
+      'Bring your questions for the open Q&A after the talks. Stay for coffee and donuts and meet others interested in cloud computing.',
     ],
   },
   {
@@ -128,11 +154,13 @@ export const EVENTS = LIST.map(event => ({
   ...event,
   registration: event.registration
     ? {
-        form: formFor(event),
+        form: event.registerUrl ? undefined : formFor(event),
         closes: event.closes,
         closed: event.closed,
         url: event.registerUrl,
-        note: event.type === 'Hackathon' ? 'One registration per team. The leader fills this in for everyone.' : undefined,
+        label: event.registerLabel,
+        note: event.registerNote ??
+          (event.type === 'Hackathon' ? 'One registration per team. The leader fills this in for everyone.' : undefined),
       }
     : null,
 }))

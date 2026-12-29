@@ -459,6 +459,12 @@
   .event-ticket-art {
     padding-block: 5% 13%;
   }
+
+  /* Frame the title on the square AWSLC 101 poster within the landscape ticket. */
+  .event-ticket-poster {
+    object-position: 50% 16%;
+    scale: 1.1;
+  }
 }
 
 /* Square buttons. Every button has square corners, 15px / 500, and presses

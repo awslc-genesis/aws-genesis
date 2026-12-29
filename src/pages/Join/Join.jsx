@@ -2,6 +2,7 @@ import PageLayout from '@/components/layout/PageLayout'
 import { JoinForm } from '@/features/join'
 import { OPEN_TEAMS } from '@/features/join/fields'
 import Seo from '@/components/common/Seo'
+import { CLUB_EMAIL } from '@/config/contact'
 import { pageTitle } from '@/config/seo'
 
 // Join page: the membership application, opened from Join Us in the hero and
@@ -16,9 +17,17 @@ export default function Join() {
             Become a <span className="text-genesis-gradient type-accent">Member</span>
           </h2>
           <p className="type-lede mt-6 max-w-[36ch] text-ink/70">
-            {OPEN_TEAMS.length
-              ? 'Tell us about yourself and the department you want to join.'
-              : 'General membership is open. Department applications are currently closed.'}
+            General membership is open. {OPEN_TEAMS.length
+              ? 'You can also apply to a department below.'
+              : 'Department applications are currently closed.'}
+          </p>
+          <p className="type-small mt-6 max-w-[42ch] border-t border-ink/10 pt-6 text-ink/70">
+            Anyone with the link to our registration spreadsheet can read your answers, including your email and Facebook profile.
+            {' '}For privacy questions,{' '}
+            <a href={`mailto:${CLUB_EMAIL}`} className="font-medium text-ink hover:text-ink/70 focus-visible:outline-2 focus-visible:outline-offset-4">
+              email the club
+            </a>{' '}
+            before submitting.
           </p>
         </div>
         <JoinForm />

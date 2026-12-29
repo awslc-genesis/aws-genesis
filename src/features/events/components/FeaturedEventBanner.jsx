@@ -1,13 +1,15 @@
 import { ArrowUpRight } from 'lucide-react'
 
 import TransitionLink from '@/components/common/TransitionLink'
+import { cn } from '@/utils/cn'
 import { formatDates, photoOf, registrationState } from '../eventUtils'
 import EventArtwork from './EventArtwork'
 import EventBadge from './EventBadge'
 
 export default function FeaturedEventBanner({ event }) {
   const photo = photoOf(event)
-  const cta = registrationState(event) === 'open' ? 'Register now' : 'View event'
+  const poster = event.poster && photo
+  const cta = registrationState(event) === 'open' && !event.registration.url ? 'Register now' : 'View event'
   const facts = [formatDates(event), event.time, event.place].filter(Boolean)
 
   return (
@@ -15,14 +17,16 @@ export default function FeaturedEventBanner({ event }) {
       to={`/events/${event.slug}`}
       className="group grid overflow-hidden bg-ink text-paper focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink lg:grid-cols-2"
     >
-      <div className="relative aspect-[3/2] overflow-hidden lg:order-last lg:aspect-auto lg:min-h-80">
+      <div className={cn('relative overflow-hidden lg:order-last', poster ? 'self-center' : 'aspect-[3/2] lg:aspect-auto lg:min-h-80')}>
         {photo ? (
           <img
             src={photo}
             width={event.photoWidth}
             height={event.photoHeight}
             alt=""
-            className="absolute inset-0 size-full object-cover grayscale transition-[filter,scale] duration-700 group-hover:scale-[1.03] group-hover:grayscale-0"
+            className={poster
+              ? 'h-auto w-full'
+              : 'absolute inset-0 size-full object-cover grayscale transition-[filter,scale] duration-700 group-hover:scale-[1.03] group-hover:grayscale-0 group-focus-visible:grayscale-0'}
           />
         ) : (
           <EventArtwork kind={event.artwork} className="absolute inset-0" />

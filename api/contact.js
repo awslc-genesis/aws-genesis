@@ -1,16 +1,12 @@
-// Vercel function: emails a Contact page message to the club's inbox through
-// Resend (https://resend.com). Setup is in .env.example. The visitor's address
-// is set as Reply-To, so answering the email answers them.
+// Only this server signs requests to the club-owned Apps Script web app.
+import { createHmac, randomUUID } from 'node:crypto'
 import * as z from 'zod'
 
-import { MAILBOX } from '../src/features/contact/fields.js'
 import { contactSchema } from '../src/features/contact/schema.js'
-import { CLUB_EMAIL } from '../src/config/contact.js'
 import { clientIp, hit } from './_rateLimit.js'
 
-const RESEND_URL = 'https://api.resend.com/emails'
+const SCRIPT_URL = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/
 const MAX_BYTES = 16 * 1024
-const SINGLE_LINE = /^[^\p{Cc}\p{Zl}\p{Zp}]*$/u
 const MINUTE = 60_000
 // Messages allowed from one visitor's address, from one email address, and in
 // total, before the form asks people to wait.
@@ -25,17 +21,25 @@ const json = (body, status = 200, headers) =>
 const tooMany = wait => json({ ok: false, error: 'rate_limited' }, 429, { 'Retry-After': String(wait) })
 const tooLarge = () => json({ ok: false, error: 'too_large' }, 413)
 
-// Several Resend failures share HTTP 403. Only log fixed labels because the
-// original error can include the account owner's email or sender details.
-async function refusalReason(response) {
-  const error = await response.json().catch(() => null)
-  const message = typeof error?.message === 'string' ? error.message : ''
-  if (message.startsWith('You can only send testing emails to your own email address')) return 'test_recipient_mismatch'
-  if (message.includes('domain is not verified')) return 'unverified_sender_domain'
-  if (['invalid_api_key', 'missing_api_key', 'restricted_api_key', 'suspended_api_key', 'invalid_permission'].includes(error?.name)) {
-    return error.name
+async function deliver(url, secret, values) {
+  const payload = JSON.stringify({ ...values, id: randomUUID(), sentAt: Date.now() })
+  const signature = createHmac('sha256', secret).update(payload).digest('base64')
+  const signal = AbortSignal.timeout(15_000)
+  let response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ payload, signature }),
+    redirect: 'manual',
+    signal,
+  })
+  // ContentService redirects to a one-time JSON response. Fetch only that
+  // response with GET, never replay the signed message on a redirect.
+  if ([302, 303].includes(response.status)) {
+    const location = new URL(response.headers.get('location'))
+    if (location.origin !== 'https://script.googleusercontent.com') return false
+    response = await fetch(location, { redirect: 'error', signal })
   }
-  return 'unknown'
+  return response.ok && (await response.json())?.ok === true
 }
 
 // Bound the stream itself. A chunked request may have no Content-Length.
@@ -84,11 +88,8 @@ export async function POST(request) {
   }
   const values = parsed.data
 
-  const { RESEND_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL } = process.env
-  const from = CONTACT_FROM_EMAIL || 'Genesis Contact <onboarding@resend.dev>'
-  const inbox = CONTACT_TO_EMAIL || CLUB_EMAIL
-  const to = inbox.split(',').map(address => address.trim())
-  if (!RESEND_API_KEY || !SINGLE_LINE.test(from) || !SINGLE_LINE.test(inbox) || !to.every(address => MAILBOX.test(address))) {
+  const { CONTACT_SCRIPT_URL: url, CONTACT_SCRIPT_SECRET: secret } = process.env
+  if (!SCRIPT_URL.test(url) || !secret || secret.length < 32) {
     console.error('Contact email configuration is missing or invalid.')
     return json({ ok: false, error: 'not_configured' }, 500)
   }
@@ -98,24 +99,9 @@ export async function POST(request) {
   const allWait = hit('all', RATE.all.limit, RATE.all.windowMs)
   if (allWait) return tooMany(allWait)
 
-  const text = [
-    values.message,
-    '',
-    '—',
-    `From: ${values.name} <${values.email}>`,
-  ].join('\n')
-
   try {
-    const response = await fetch(RESEND_URL, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to, reply_to: values.email, subject: `[Contact] ${values.subject}`, text }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(15_000),
-    })
-    if (response.ok) return json({ ok: true })
-    // Provider responses and network errors may include private information.
-    console.error('Resend refused the message:', response.status, await refusalReason(response))
+    if (await deliver(url, secret, values)) return json({ ok: true })
+    console.error('Contact script did not confirm delivery.')
   } catch {
     console.error('Contact email delivery failed or timed out.')
   }

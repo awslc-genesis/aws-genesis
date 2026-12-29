@@ -41,7 +41,7 @@ function vercelApi() {
     name: 'vercel-api',
     apply: 'serve',
     configureServer(server) {
-      // Server-only secrets from .env (RESEND_API_KEY, …), as Vercel provides them.
+      // Load server-only settings for local API functions, as Vercel does.
       Object.assign(process.env, loadEnv(server.config.mode, server.config.root, ''))
 
       server.middlewares.use(async (req, res, next) => {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { beforeEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -15,10 +15,9 @@ import { sendMessage } from '../src/features/contact/sendMessage.js'
 
 // Run with node --test tests/form-endpoints.test.mjs. Never call a live service.
 beforeEach(t => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'mock' }))
-  process.env.RESEND_API_KEY = 'test-only'
-  delete process.env.CONTACT_FROM_EMAIL
-  delete process.env.CONTACT_TO_EMAIL
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: true }))
+  process.env.CONTACT_SCRIPT_URL = 'https://script.google.com/macros/s/test-only/exec'
+  process.env.CONTACT_SCRIPT_SECRET = 'offline-test-only'.repeat(3)
 })
 
 const message = { name: 'Jo', email: 'jo+test@example.org', subject: 'Hello', message: 'Line 1\nLine 2' }
@@ -31,19 +30,35 @@ function contact(body, headers = {}) {
   }))
 }
 
-test('contact sends plain text to the club inbox, respects server overrides and ignores caller recipients', async () => {
-  const response = await contact({ ...message, to: 'other@example.org' }, { Origin: 'https://club.example' })
+test('only signed contact requests reach the club, with a fixed inbox and visitor Reply-To', async () => {
+  const sent = []
+  const cache = new Map()
+  const code = readFileSync(new URL('../integrations/google-mail/Contact.gs', import.meta.url), 'utf8')
+  const post = runInNewContext(code + '\n;doPost', {
+    MailApp: { sendEmail: item => sent.push(item), getRemainingDailyQuota: () => 1 },
+    ContentService: { MimeType: {}, createTextOutput: text => ({ setMimeType: () => JSON.parse(text) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: key => process.env[key] }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    CacheService: { getScriptCache: () => ({ get: key => cache.get(key), put: (key, value) => cache.set(key, value) }) },
+    Utilities: {
+      Charset: { UTF_8: 'utf8' },
+      computeHmacSha256Signature: (payload, secret) => createHmac('sha256', secret).update(payload).digest(),
+      base64Encode: bytes => bytes.toString('base64'),
+    },
+  })
+  const submit = data => post({ postData: { contents: JSON.stringify(data) } }).ok
+  const response = await contact({ ...message, probe: true, to: 'other@example.org' }, { Origin: 'https://club.example' })
   assert.equal(response.status, 200)
-  const email = JSON.parse(fetch.mock.calls[0].arguments[1].body)
-  assert.deepEqual(email.to, [CLUB_EMAIL])
-  assert.equal(email.reply_to, message.email)
-  assert.equal(email.subject, '[Contact] Hello')
-  assert.ok(email.text.startsWith(message.message))
-  assert.equal(email.html, undefined)
-
-  process.env.CONTACT_TO_EMAIL = 'first@example.org, second@example.org'
-  await contact(message)
-  assert.deepEqual(JSON.parse(fetch.mock.calls[1].arguments[1].body).to, ['first@example.org', 'second@example.org'])
+  const envelope = JSON.parse(fetch.mock.calls[0].arguments[1].body)
+  assert.equal(submit({ ...envelope, payload: envelope.payload.replace('Hello', 'changed') }), false)
+  assert.equal(submit(envelope), true)
+  assert.equal(submit(envelope), false)
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].to, CLUB_EMAIL)
+  assert.equal(sent[0].replyTo, message.email)
+  assert.equal(sent[0].subject, '[Contact] Hello')
+  assert.ok(sent[0].body.startsWith(message.message))
+  assert.equal(sent[0].htmlBody, undefined)
 })
 
 test('contact rejects foreign origins, unexpected content types, oversized and malformed input', async () => {
@@ -97,21 +112,18 @@ test('provider failures and timeouts expose no message or provider details', asy
   assert.doesNotMatch(JSON.stringify(log.mock.calls.map(call => call.arguments)), /private details|delivery@/)
 })
 
-test('contact distinguishes Resend refusals without logging addresses or raw responses', async t => {
-  const log = t.mock.method(console, 'error', () => {})
-  const cases = [
-    ['validation_error', 'You can only send testing emails to your own email address (private@example.org).', 'test_recipient_mismatch'],
-    ['validation_error', 'The private.example domain is not verified.', 'unverified_sender_domain'],
-    ['suspended_api_key', 'private key details', 'suspended_api_key'],
-    ['private@example.org', 'private error', 'unknown'],
-  ]
-  for (const [i, [name, detail, reason]] of cases.entries()) {
-    fetch.mock.mockImplementation(async () => Response.json({ name, message: detail }, { status: 403 }))
-    const response = await contact({ ...message, email: `refusal-${i}@example.org` })
-    assert.equal(response.status, 502)
-    assert.deepEqual(await response.json(), { ok: false, error: 'send_failed' })
-    assert.deepEqual(log.mock.calls.at(-1).arguments, ['Resend refused the message:', 403, reason])
-  }
+test('contact reads only the signed script response from Google and fails closed', async t => {
+  t.mock.method(console, 'error', () => {})
+  fetch.mock.mockImplementationOnce(async () => Response.redirect('https://script.googleusercontent.com/macros/echo'))
+  assert.equal((await contact({ ...message, email: 'redirect@example.org' })).status, 200)
+  assert.equal(fetch.mock.calls[1].arguments[1].body, undefined)
+  fetch.mock.mockImplementationOnce(async () => Response.redirect('https://other.example/'))
+  assert.equal((await contact({ ...message, email: 'other@example.org' })).status, 502)
+  fetch.mock.mockImplementationOnce(async () => Response.json({ ok: false }))
+  assert.equal((await contact({ ...message, email: 'rejected@example.org' })).status, 502)
+  delete process.env.CONTACT_SCRIPT_SECRET
+  assert.equal((await contact(message)).status, 500)
+  assert.equal(fetch.mock.callCount(), 4)
 })
 
 // Each .gs file is its own Apps Script deployment. Provide in-memory versions

@@ -68,6 +68,58 @@ Operations, Creatives, Tech Team and Relations all start closed.
 Keep `DEPARTMENTS` in `Code.gs` as the list of all recognized choices,
 including closed departments. Update that list when adding or renaming a team.
 
+## Optional Google Form for general membership
+
+The website and Google Form can share the existing membership workbook.
+The website writes directly to `Applications`. Forms keeps each original
+response in a separate tab. An optional trigger copies each valid new
+submission into `Applications` so officers can count members in one place.
+
+**Check sharing first.** Anyone who can view this workbook can read both
+tabs, including email addresses and profile links. Share the respondent
+link to the form only. Update the notice in `src/pages/Join/Join.jsx` if
+the workbook’s access changes.
+
+Create six required questions with these exact titles. The order can change.
+
+| Question | Google Forms setting |
+| --- | --- |
+| Name | Short answer, up to 100 characters |
+| College | Short answer, up to 120 characters |
+| Year | Multiple choice with `1st Year`, `2nd Year`, `3rd Year`, `4th Year`, `5th Year` |
+| Email | Short answer with email validation, up to 150 characters |
+| Facebook link | Short answer, up to 250 characters. Example `facebook.com/yourname` |
+| Reason to join | Paragraph, up to 2,000 characters |
+
+Use either the **Email** question or Forms’ built-in email collection
+with the column **Email Address**. Using both makes the import ambiguous.
+Forms supplies the timestamp. The trigger sets Department to
+`N/A (Member only)`. Leave department recruitment to the website.
+
+1. As a workbook editor, link the form’s responses to the existing membership
+   spreadsheet. Rename **only the newly created response tab** to
+   `Membership responses`. Keep its timestamp in column A and the existing
+   `Applications` headers intact.
+2. In that spreadsheet’s Apps Script project, keep [Code.gs](Code.gs) and
+   its existing `SPREADSHEET_ID`. Add [MembershipForm.gs](MembershipForm.gs)
+   as a second file and save. The web app URL can stay the same.
+3. Have one editor add one trigger under **Triggers → Add Trigger**.
+   Select `importMembershipResponse`, **Head**, **From spreadsheet** and
+   **On form submit**. Review and authorize the trigger. Running the function
+   directly in the editor will fail because it needs a submission event.
+4. Use one labeled dummy response to check setup. Confirm the same timestamp
+   and one member-only record in `Applications`. Exclude test entries from
+   counts. The trigger handles new responses only.
+
+The trigger checks the workbook binding, question names and membership
+rules before writing. Repeated deliveries with the same timestamp and email
+are ignored. Separate website and Google Form submissions can have different
+timestamps, so ask members to use one channel and check for repeated emails
+when counting unique members. Review failed imports in **Executions** and
+the source tab. A Forms receipt confirms the original response only.
+
+Run `node --test tests/membership-form.test.mjs` for offline mapping tests.
+
 # Event registrations → Google Sheets
 
 Event pages (`/events/<slug>`) that take registrations send each one to a

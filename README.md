@@ -91,7 +91,7 @@ that re-exports it, so imports stay short: `import Navbar from '@/components/lay
 | --- | --- | --- |
 | [Join](src/features/join/submitApplication.js) | [Membership script](integrations/google-sheets/Code.gs) → `Applications` | Match the eight headers and the department's recruitment setting. |
 | [Event registration](src/features/events/registration.js) | [Events script](integrations/google-sheets/Registrations.gs) → a tab named for the event slug | Check the site's registration flag and the script's allowlist. An empty allowlist closes all events. |
-| [Contact](src/features/contact/sendMessage.js) | [Server function](api/contact.js) → Resend | Check the server's sender, recipient and key settings in [.env.example](.env.example). The default inbox comes from [contact.js](src/config/contact.js). |
+| [Contact](src/features/contact/sendMessage.js) | [Server function](api/contact.js) → [club Gmail script](integrations/google-mail/Contact.gs) | Match the web app URL and server signing key to the club's deployment. Only the fixed club inbox receives messages. |
 
 Run `npm test` for offline checks. A configured dev server can write real rows
 and send real email. For a live check, use labeled dummy data and confirm
@@ -101,11 +101,14 @@ Vercel deploys the website and Contact function. Publish each Apps Script
 separately at its existing URL. Follow the [binding and testing guide](integrations/google-sheets/README.md#binding-and-testing-the-two-scripts)
 when changing either script.
 
-If the Contact function logs a Resend 403, match its timestamp and error
-category to the request in [Resend logs](https://resend.com/logs). The test
-sender can reach only the account owner's inbox. Use a verified sender
-domain for other recipients. Keep credentials, response links, request
-bodies and private troubleshooting notes out of Git.
+Before deploying Contact, follow the [Gmail setup guide](integrations/google-mail/README.md).
+Keep credentials, response links, request bodies and private troubleshooting
+notes out of Git. Google Forms can share the existing membership workbook
+using the [optional importer](integrations/google-sheets/MembershipForm.gs).
+
+For events that use Luma, set `registration: true` with a clean `registerUrl`.
+Keep those events out of the internal registration allowlist. Use `poster: true`
+for artwork that should appear in full on the featured banner and event page.
 
 ## Collaborating with Git
 

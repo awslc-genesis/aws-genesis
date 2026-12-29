@@ -59,7 +59,7 @@ export default function TicketStub({ event, side = false, className }) {
         <span className="type-label block text-ink/55">
           {date.month}
         </span>
-        <span className="type-small mt-0.5 block truncate text-ink/70">{[event.type, event.place].filter(Boolean).join(' · ')}</span>
+        <span className="type-small mt-0.5 block text-ink/70">{[event.type, event.shortPlace || event.place].filter(Boolean).join(' · ')}</span>
       </span>
 
       <ArrowUpRight
