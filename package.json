@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/generate-seo-files.mjs",
-    "build": "vite build",
+    "build": "vite build && node scripts/generate-seo-files.mjs",
     "lint": "oxlint",
     "test": "node --test",
     "preview": "vite preview"

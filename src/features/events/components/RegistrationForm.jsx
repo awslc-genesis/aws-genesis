@@ -180,7 +180,13 @@ export default function RegistrationForm({ event }) {
       </ol>
 
       <div className="mt-4 border border-ink/10 bg-white">
-        <form noValidate onSubmit={onSubmit} className="relative flex flex-col px-5 py-5 sm:px-8 sm:py-6">
+        <form
+          method="post"
+          inert={import.meta.env.SSR}
+          noValidate
+          onSubmit={onSubmit}
+          className="relative flex flex-col px-5 py-5 sm:px-8 sm:py-6"
+        >
           <div className="flex items-start justify-between gap-4 border-b border-ink/10 pb-3">
             <div>
               <p className="type-body font-medium">{step.title}</p>

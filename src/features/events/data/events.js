@@ -23,7 +23,10 @@ import { basicForm, hackathonForm } from './forms.js'
 //                 to be announced; the event then shows as upcoming, 'Date TBA'.
 //   endDate       Last day, for events longer than a day (optional).
 //   time          Shown as written, e.g. '1:00 – 4:00 PM' (optional).
+//   startTime     Confirmed Philippine start and end times in 24-hour HH:mm
+//   endTime       for search results. Keep these in sync with the time label.
 //   place         Venue, or 'Online'. Omit until confirmed.
+//   address       Public venue address for in-person event listings.
 //   mode          'In person', 'Online' or 'Hybrid' (optional).
 //   summary       One or two sentences for cards.
 //   about         Paragraphs for the event's page (optional).
@@ -61,8 +64,11 @@ const LIST = [
     photoHeight: 2048,
     date: '2027-01-09',
     time: '1:00–4:00 PM PHT',
+    startTime: '13:00',
+    endTime: '16:00',
     place: 'Smith Hall AVR, TSU Main Campus, Tarlac City',
     shortPlace: 'Smith Hall AVR',
+    address: { streetAddress: 'TSU Main Campus', addressLocality: 'Tarlac City', addressCountry: 'PH' },
     mode: 'In person',
     registration: true,
     registerUrl: 'https://luma.com/m51a5hz7',

@@ -40,7 +40,11 @@ export default function Contact() {
 
   return (
     <div ref={root} className="relative bg-ink">
-      <Seo title={pageTitle('Contact')} path="/contact" />
+      <Seo
+        title={pageTitle('Contact')}
+        path="/contact"
+        description="Contact AWS Learning Club – Genesis at Tarlac State University about joining the club, hosting a workshop, speaking at an event or partnering with us."
+      />
       <Navbar tone="dark" />
       <main className="paper-panel overflow-hidden">
         {/* Hero: the headline on open sky, with a band of drifting clouds

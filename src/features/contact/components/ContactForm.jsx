@@ -115,7 +115,16 @@ export default function ContactForm() {
           </button>
         </div>
       ) : (
-        <form ref={formRef} noValidate onSubmit={onSubmit} onChange={onChange} onBlur={onBlur} className="relative">
+        <form
+          ref={formRef}
+          method="post"
+          inert={import.meta.env.SSR}
+          noValidate
+          onSubmit={onSubmit}
+          onChange={onChange}
+          onBlur={onBlur}
+          className="relative"
+        >
           <div className="flex min-h-12 items-center gap-3 border-b border-ink/8 px-4 sm:px-6">
             <span className="type-small w-16 shrink-0 text-ink/45 sm:w-20">To:</span>
             <span className="inline-flex min-w-0 items-center gap-2 py-1">

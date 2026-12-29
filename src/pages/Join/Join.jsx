@@ -10,7 +10,11 @@ import { pageTitle } from '@/config/seo'
 export default function Join() {
   return (
     <PageLayout title="Join Genesis">
-      <Seo title={pageTitle('Join')} path="/join" />
+      <Seo
+        title={pageTitle('Join the Club')}
+        path="/join"
+        description="Register as a member of AWS Learning Club – Genesis at Tarlac State University and check which departments are accepting applications."
+      />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-14 page-gutters pt-16 pb-24 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] lg:gap-20 lg:pb-36">
         <div className="lg:sticky lg:top-24 lg:self-start">
           <h2 className="type-h2 pb-[0.1em]">
