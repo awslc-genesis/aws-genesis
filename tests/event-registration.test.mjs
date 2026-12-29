@@ -10,7 +10,7 @@ test('AWSLC 101 uses its existing page and sends registration requests only to L
   assert.equal(orientation.registration.form, undefined)
   assert.equal(events.registrationState(orientation, '2027-01-08'), 'open')
   assert.match(orientation.registration.note, /approv/i)
-  assert.equal(orientation.time, '1:00–4:00 PM PHT')
+  assert.equal(orientation.time, '12:00–5:00 PM PHT')
   assert.match(orientation.place, /Smith Hall AVR/)
   assert.ok(events.photoOf(orientation))
 })
