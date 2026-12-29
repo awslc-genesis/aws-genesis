@@ -22,8 +22,7 @@ export function statusOf(event, now = today()) {
   return 'ongoing'
 }
 
-// 'open' | 'closed' | 'none'. Registration closes on its `closes` day (or when
-// the event starts) unless the event says otherwise.
+// 'open' | 'closed' | 'none'. The final day is inclusive in Philippine time.
 export function registrationState(event, now = today()) {
   const reg = event.registration
   if (!reg) return 'none'

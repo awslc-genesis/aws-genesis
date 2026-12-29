@@ -16,6 +16,26 @@ import useEventStrip from './useEventStrip'
 const EVENTS = latestEvents()
 
 function TicketFace({ event, photo }) {
+  if (event.poster && photo) {
+    // The artwork already carries the title. Keep the badge in its clear lower-left area.
+    return (
+      <div className="relative size-full overflow-hidden bg-ink">
+        <img
+          src={photo}
+          width={event.photoWidth}
+          height={event.photoHeight}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          alt=""
+          className="event-ticket-poster size-full object-cover"
+        />
+        <h3 className="sr-only">{event.title}</h3>
+        <EventBadge event={event} className="absolute bottom-[8%] left-[5%] bg-ink text-paper" />
+      </div>
+    )
+  }
+
   return (
     <>
       {!photo && <EventArtwork kind={event.artwork} className="event-ticket-art" />}
@@ -36,6 +56,7 @@ function TicketFace({ event, photo }) {
 
 function EventCard({ event, mode }) {
   const photo = photoOf(event)
+  const background = event.poster ? null : photo
   const isStatic = mode === 'static'
   const face = <TicketFace event={event} photo={photo} />
 
@@ -52,7 +73,7 @@ function EventCard({ event, mode }) {
         <div className="aspect-[3/2]">
           <TiltedCard
             className="event-tilt"
-            imageSrc={photo}
+            imageSrc={background}
             intrinsicWidth={event.photoWidth}
             intrinsicHeight={event.photoHeight}
             altText=""
@@ -93,9 +114,9 @@ function EventCard({ event, mode }) {
       >
         {isStatic && (
           <div className="relative aspect-[3/2]">
-            {photo && (
+            {background && (
               <img
-                src={photo}
+                src={background}
                 width={event.photoWidth}
                 height={event.photoHeight}
                 alt=""

@@ -7,3 +7,6 @@ export const NAV_LINKS = [
   { label: 'Resources', to: '/resources' },
   { label: 'Contact', to: '/contact' },
 ]
+
+// The footer already has a dedicated Join button.
+export const MENU_LINKS = [...NAV_LINKS, { label: 'Join', to: '/join' }]

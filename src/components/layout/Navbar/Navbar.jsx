@@ -4,7 +4,7 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 
 import TransitionLink from '@/components/common/TransitionLink'
-import { NAV_LINKS } from '@/config/navigation'
+import { MENU_LINKS } from '@/config/navigation'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4'
 
@@ -58,7 +58,12 @@ export default function Navbar({ tone = 'light' }) {
       const onKey = event => event.key === 'Escape' && setOpen(false)
       // Block page scrolling while the menu is open without hiding the
       // scrollbar (overflow: hidden would remove it and shift the layout).
-      const blockScroll = event => event.preventDefault()
+      const menu = root.current.querySelector('[data-menu] nav')
+      menu.scrollTop = 0
+      const blockScroll = event => {
+        // Let the menu itself scroll on short screens and when zoomed in.
+        if (!menu.contains(event.target) || menu.scrollHeight <= menu.clientHeight) event.preventDefault()
+      }
       window.addEventListener('keydown', onKey)
       window.addEventListener('wheel', blockScroll, { passive: false })
       window.addEventListener('touchmove', blockScroll, { passive: false })
@@ -102,10 +107,10 @@ export default function Navbar({ tone = 'light' }) {
           inert={!open}
           className="invisible fixed inset-0 z-40 flex flex-col bg-white text-ink"
         >
-          <nav aria-label="Main" className="flex flex-1 items-center justify-center px-4">
+          <nav aria-label="Main" className="mt-20 flex min-h-0 flex-1 flex-col items-center overflow-y-auto overscroll-contain px-4 pb-6 sm:mt-24">
             {/* Hovering (or keyboard-focusing) one link dims the others. */}
-            <ul className="group/menu text-center">
-              {NAV_LINKS.map((link, i) => (
+            <ul className="group/menu my-auto shrink-0 text-center">
+              {MENU_LINKS.map((link, i) => (
                 <li key={link.to} className="overflow-hidden">
                   {/* Each link closes the menu and plays the page transition. */}
                   <TransitionLink
@@ -114,7 +119,7 @@ export default function Navbar({ tone = 'light' }) {
                     to={link.to}
                     aria-current={pathname === link.to ? 'page' : undefined}
                     onClick={() => setOpen(false)}
-                    className={`inline-block type-menu transition-opacity duration-300 group-hover/menu:opacity-20 group-has-[a:focus-visible]/menu:opacity-20 hover:!opacity-100 focus-visible:!opacity-100 focus-visible:outline-ink ${focusRing}`}
+                    className={`inline-flex min-h-11 items-center type-menu transition-opacity duration-300 group-hover/menu:opacity-20 group-has-[a:focus-visible]/menu:opacity-20 hover:!opacity-100 focus-visible:!opacity-100 focus-visible:outline-ink ${focusRing}`}
                   >
                     {link.label}
                   </TransitionLink>

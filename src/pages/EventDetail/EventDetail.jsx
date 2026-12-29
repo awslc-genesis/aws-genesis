@@ -15,6 +15,7 @@ import {
   statusOf,
 } from '@/features/events'
 import useReveal from '@/hooks/useReveal'
+import { cn } from '@/utils/cn'
 import NotFound from '@/pages/NotFound'
 import Seo, { JsonLd } from '@/components/common/Seo'
 import { pageTitle } from '@/config/seo'
@@ -38,6 +39,7 @@ function EventPage({ event }) {
   const status = statusOf(event)
   const reg = registrationState(event)
   const photo = photoOf(event)
+  const poster = event.poster && photo
   const facts = [
     { label: 'Date', value: event.date ? formatDates(event) : 'TBA' },
     event.time && { label: 'Time', value: event.time },
@@ -50,7 +52,7 @@ function EventPage({ event }) {
     <PageLayout title={event.title}>
       <Seo title={pageTitle(event.title)} path={`/events/${event.slug}`} />
       <JsonLd data={eventJsonLd(event)} />
-      <div ref={root} className="page-gutters pt-12 pb-24 sm:pt-16 sm:pb-36">
+      <div ref={root} className={cn('page-gutters pb-24 sm:pb-36', poster ? 'pt-10' : 'pt-12 sm:pt-16')}>
         <TransitionLink
           to="/events"
           className="type-small inline-flex items-center gap-2 rounded-sm text-ink/60 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
@@ -58,22 +60,33 @@ function EventPage({ event }) {
           <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden="true" /> All events
         </TransitionLink>
 
-        <header className="mt-10 grid gap-10 sm:mt-14 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
+        <header
+          className={cn(
+            'mt-10 grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16',
+            poster ? 'lg:items-center' : 'sm:mt-14 lg:items-end',
+          )}
+        >
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <p className="type-label text-ink/55">{event.type}</p>
               <EventBadge event={event} />
             </div>
-            <h2 className="type-display mt-5 text-balance [overflow-wrap:anywhere]">{event.title}</h2>
+            <h2 className={cn('type-display mt-5 text-balance [overflow-wrap:anywhere]', poster && 'lg:type-h2')}>
+              {event.title}
+            </h2>
             <p className="type-lede mt-6 max-w-[48ch] text-ink/70">
-              {[formatDates(event), event.place].filter(Boolean).join(' · ')}
+              {[formatDates(event), event.time].filter(Boolean).join(' · ')}
+              {event.place && <span className="block">{event.place}</span>}
             </p>
             {reg === 'open' && (
-              <div className="mt-8 flex flex-wrap gap-2">
+              <div className="mt-8 flex flex-col items-start gap-2">
                 {event.registration.url ? (
-                  <a href={event.registration.url} target="_blank" rel="noreferrer" className="btn btn-dark">
-                    Register <ArrowUpRight aria-hidden="true" />
-                  </a>
+                  <>
+                    <a href={event.registration.url} target="_blank" rel="noreferrer" className="btn btn-dark">
+                      {event.registration.label ?? 'Register'} <ArrowUpRight aria-hidden="true" />
+                    </a>
+                    {event.registration.note && <p className="type-small text-ink/65">{event.registration.note}</p>}
+                  </>
                 ) : (
                   <a href="#register" className="btn btn-dark">
                     Register <ArrowDown aria-hidden="true" />
@@ -82,14 +95,14 @@ function EventPage({ event }) {
               </div>
             )}
           </div>
-          <div className="aspect-[3/2] overflow-hidden bg-ink/5">
+          <div className={cn('overflow-hidden bg-ink/5', !poster && 'aspect-[3/2]')}>
             {photo ? (
               <img
                 src={photo}
                 width={event.photoWidth}
                 height={event.photoHeight}
                 alt=""
-                className={status === 'past' ? 'size-full object-cover grayscale' : 'size-full object-cover'}
+                className={cn(poster ? 'h-auto w-full' : 'size-full object-cover', status === 'past' && 'grayscale')}
               />
             ) : (
               <EventArtwork kind={event.artwork} />
@@ -104,7 +117,7 @@ function EventPage({ event }) {
           <dl data-reveal className="grid h-fit grid-cols-2 gap-x-8 lg:grid-cols-1">
             {facts.map(fact => (
               <div key={fact.label} className="py-4">
-                <dt className="type-fine text-ink/45">{fact.label}</dt>
+                <dt className="type-fine text-ink/60">{fact.label}</dt>
                 <dd className="type-body mt-1">{fact.value}</dd>
               </div>
             ))}
@@ -129,6 +142,37 @@ function EventPage({ event }) {
             )}
           </div>
         </section>
+
+        {event.speakers?.length > 0 && (
+          <section aria-labelledby="speakers-title" className="mt-16 border-t border-ink/15 pt-12 sm:mt-24 sm:pt-16">
+            <h2 id="speakers-title" className="type-h2 pb-[0.1em]">
+              Meet the <span className="text-genesis-gradient type-accent">{event.speakers.length === 1 ? 'speaker' : 'speakers'}</span>
+            </h2>
+            {event.speakers.map(speaker => {
+              const artwork = photoOf(speaker)
+              return (
+                <article key={speaker.name} data-reveal className="mt-10 grid items-center gap-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-20">
+                  {artwork && (
+                    <a
+                      href={artwork}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open full poster for ${speaker.name}`}
+                      className="block focus-visible:outline-2 focus-visible:outline-offset-4"
+                    >
+                      <img src={artwork} width={speaker.photoWidth} height={speaker.photoHeight} alt="" loading="lazy" className="h-auto w-full" />
+                    </a>
+                  )}
+                  <div className={cn(!artwork && 'sm:col-span-2')}>
+                    <h3 className="type-h3">{speaker.name}</h3>
+                    <p className="type-body mt-2 font-medium">{speaker.role}</p>
+                    <p className="type-body mt-5 max-w-[52ch] text-ink/70">{speaker.bio}</p>
+                  </div>
+                </article>
+              )
+            })}
+          </section>
+        )}
 
         {/* Registration, only for events that take sign-ups on this site. */}
         {event.registration && !event.registration.url && (

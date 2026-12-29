@@ -17,6 +17,7 @@ const readValues = form => Object.fromEntries(new FormData(form))
 export default function JoinForm() {
   const [search] = useSearchParams()
   const requested = OPEN_TEAMS.find(team => team.slug === search.get('department'))
+  const [memberOnly, setMemberOnly] = useState(!OPEN_TEAMS.length)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // 'idle' | 'sending' | 'failed' | 'limited' | 'closed' | 'sent'
   const sentRef = useRef(null)
@@ -51,6 +52,7 @@ export default function JoinForm() {
     try {
       const application = result.data
       await submitApplication({ ...application, facebook: facebookUrl(application.facebook), website: values.website, id })
+      setMemberOnly(application.department === MEMBERSHIP)
       setStatus('sent')
     } catch (error) {
       if (error.message === 'closed') {
@@ -79,7 +81,10 @@ export default function JoinForm() {
 
   const handleChange = event => {
     const { name } = event.target
-    if (name === 'department' && status === 'closed') setStatus('idle')
+    if (name === 'department') {
+      setMemberOnly(event.target.value === MEMBERSHIP)
+      if (status === 'closed') setStatus('idle')
+    }
     if (touched.current.has(name) || errors[name]) recheck(event.currentTarget, name)
   }
 
@@ -89,8 +94,10 @@ export default function JoinForm() {
         <span className="flex size-12 items-center justify-center rounded-full bg-ink text-paper">
           <Check className="size-5" strokeWidth={2.5} aria-hidden="true" />
         </span>
-        <p className="type-h3 mt-6">Application sent.</p>
-        <p className="type-body mt-3 max-w-[40ch] text-ink/70">Thank you for applying to Genesis.</p>
+        <p className="type-h3 mt-6">{memberOnly ? 'Registration received.' : 'Application sent.'}</p>
+        <p className="type-body mt-3 max-w-[40ch] text-ink/70">
+          {memberOnly ? 'Thanks for registering with Genesis. You only need to submit once.' : 'Thank you for applying to Genesis.'}
+        </p>
         <TransitionLink to="/" className="btn btn-dark mt-8">
           Back to home <ArrowRight aria-hidden="true" />
         </TransitionLink>
@@ -106,6 +113,7 @@ export default function JoinForm() {
       onBlur={handleBlur}
       className="relative border border-ink/10 bg-white p-6 sm:p-10"
     >
+      <p className="type-small mb-6 text-ink/70">All fields are required. Please register only once.</p>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-6 sm:grid-cols-2">
         <Field form="join" name="name" label="Name" autoComplete="name" maxLength={100} error={errors.name} />
         <Field form="join" name="college" label="College" maxLength={120} error={errors.college} />
@@ -156,15 +164,14 @@ export default function JoinForm() {
 
       <div className="mt-8 flex flex-col gap-4 border-t border-ink/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p role="alert" className="type-small text-red-700 sm:max-w-[36ch]">
-          {status === 'failed' && "Your application wasn't sent. Your answers are still here, so please try again."}
+          {status === 'failed' && 'We couldn’t confirm your submission. Your answers are still here. Please try again.'}
           {status === 'closed' && (OPEN_TEAMS.length
             ? `Applications for this department have closed. Choose another option or “${MEMBERSHIP}” to join as a member.`
             : 'Membership applications have closed.')}
-          {status === 'limited' &&
-            "We've received several applications from this email recently. Please try again in a few hours."}
+          {status === 'limited' && 'We’ve received too many submissions. Please try again later.'}
         </p>
         <button type="submit" disabled={status === 'sending' || status === 'closed'} className="btn btn-dark w-full shrink-0 sm:w-auto">
-          {status === 'sending' ? 'Submitting…' : 'Submit application'}
+          {status === 'sending' ? 'Submitting…' : memberOnly ? 'Register as a member' : 'Submit application'}
           <ArrowRight aria-hidden="true" />
         </button>
       </div>
