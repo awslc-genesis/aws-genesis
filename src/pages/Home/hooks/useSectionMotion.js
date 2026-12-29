@@ -63,11 +63,19 @@ export default function useSectionMotion(root) {
           scrollTrigger: { trigger: '[data-member-cta]', start: 'top 98%', end: 'top 78%', scrub: 0.6 },
         })
 
+        gsap
+          .timeline({
+            defaults: { ease: 'expo.out' },
+            scrollTrigger: { trigger: '[data-partnership]', start: 'top 90%', toggleActions: 'play none none reverse' },
+          })
+          .from('[data-partnership] [data-word]', { yPercent: 115, duration: 1.1, stagger: 0.07 })
+          .from('[data-partner-art]', { rotate: -12, scale: 0.88, opacity: 0, duration: 1.35 }, 0)
+
         gsap.from('[data-sponsor]', {
           y: 80,
           opacity: 0,
           ease: 'power2.out',
-          scrollTrigger: { trigger: '[data-sponsor]', start: 'top 95%', end: 'top 60%', scrub: 0.6 },
+          scrollTrigger: { trigger: '#principal-sponsor', start: 'top 95%', end: 'top 60%', scrub: 0.6 },
         })
       })
     },

@@ -152,7 +152,7 @@ function EventPage({ event }) {
         </section>
 
         {event.speakers?.length > 0 && (
-          <section aria-labelledby="speakers-title" className="mt-16 border-t border-ink/15 pt-12 sm:mt-24 sm:pt-16">
+          <section id="speakers" aria-labelledby="speakers-title" className="mt-16 scroll-mt-20 border-t border-ink/15 pt-12 sm:mt-24 sm:pt-16">
             <h2 id="speakers-title" className="type-h2 pb-[0.1em]">
               Meet the <span className="text-genesis-gradient type-accent">{event.speakers.length === 1 ? 'speaker' : 'speakers'}</span>
             </h2>
@@ -165,7 +165,7 @@ function EventPage({ event }) {
                       href={artwork}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={`Open full poster for ${speaker.name}`}
+                      aria-label={`Open full image of ${speaker.name}`}
                       className="block focus-visible:outline-2 focus-visible:outline-offset-4"
                     >
                       <img src={artwork} width={speaker.photoWidth} height={speaker.photoHeight} alt="" loading="lazy" className="h-auto w-full" />

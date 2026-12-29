@@ -13,7 +13,16 @@ test('AWSLC 101 uses its existing page and sends registration requests only to L
   assert.equal(orientation.time, '1:00–4:00 PM PHT')
   assert.match(orientation.place, /Smith Hall AVR/)
   assert.ok(events.photoOf(orientation))
-  assert.ok(events.photoOf(orientation.speakers[0]))
+})
+
+test('AWSLC 101 has artwork for both published speaker profiles', () => {
+  const { speakers } = events.findEvent('aws-lc-101')
+  for (const name of ['Gen Benedict C. Casio', 'Lady Charlote A. Nano']) {
+    const speaker = speakers.find(profile => profile.name === name)
+    assert.ok(speaker, name)
+    assert.ok(events.photoOf(speaker), name)
+    assert.ok(speaker.photoWidth > 0 && speaker.photoHeight > 0)
+  }
 })
 
 test('AWSLC 101 sorts before undated events and closes after its Manila date', () => {

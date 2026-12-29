@@ -8,5 +8,7 @@ export const NAV_LINKS = [
   { label: 'Contact', to: '/contact' },
 ]
 
+export const PARTNERSHIP_LINK = { label: 'Partner with us', to: '/contact?topic=partnership' }
+
 // The footer already has a dedicated Join button.
 export const MENU_LINKS = [...NAV_LINKS, { label: 'Join', to: '/join' }]

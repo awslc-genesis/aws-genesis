@@ -10,7 +10,8 @@ import { EVENTS } from '../src/features/events/data/events.js'
 import { basicForm, hackathonForm } from '../src/features/events/data/forms.js'
 import { POST } from '../api/contact.js'
 import { CLUB_EMAIL } from '../src/config/contact.js'
-import { contactSchema } from '../src/features/contact/schema.js'
+import { LIMITS } from '../src/features/contact/fields.js'
+import { contactSchema, partnershipSchema } from '../src/features/contact/schema.js'
 import { sendMessage } from '../src/features/contact/sendMessage.js'
 
 // Run with node --test tests/form-endpoints.test.mjs. Never call a live service.
@@ -59,6 +60,42 @@ test('only signed contact requests reach the club, with a fixed inbox and visito
   assert.equal(sent[0].subject, '[Contact] Hello')
   assert.ok(sent[0].body.startsWith(message.message))
   assert.equal(sent[0].htmlBody, undefined)
+})
+
+test('partner requests use the signed contact inbox with the organization in the subject', async () => {
+  const request = partnershipSchema.parse({
+    name: ' Jo ', email: 'partnership@example.org', organization: ' Campus Builders ',
+    message: 'Let’s host a workshop.', subject: 'Ignore this', to: 'other@example.org',
+  })
+  assert.deepEqual(request, {
+    name: 'Jo', email: 'partnership@example.org', subject: 'Partnership request — Campus Builders',
+    message: 'Let’s host a workshop.',
+  })
+  await sendMessage(request)
+  const [url, options] = fetch.mock.calls[0].arguments
+  assert.equal(url, '/api/contact')
+  const response = await contact(options.body)
+  assert.equal(response.status, 200)
+  const { payload, signature } = JSON.parse(fetch.mock.calls[1].arguments[1].body)
+  assert.equal(signature, createHmac('sha256', process.env.CONTACT_SCRIPT_SECRET).update(payload).digest('base64'))
+  const { id, sentAt, ...delivered } = JSON.parse(payload)
+  assert.ok(id && sentAt)
+  assert.deepEqual(delivered, request)
+})
+
+test('partner requests require four valid fields and fit within email subject limits', () => {
+  const valid = { ...message, organization: 'A'.repeat(LIMITS.organization) }
+  const request = partnershipSchema.parse(valid)
+  assert.equal(request.subject.length, LIMITS.subject)
+  assert.equal(contactSchema.safeParse(request).success, true)
+  for (const [field, value] of [
+    ['name', ' '], ['email', 'invalid'], ['message', '  '], ['organization', ' '],
+    ['organization', 'Club\nCc: other@example.org'], ['organization', valid.organization + 'X'],
+  ]) {
+    const result = partnershipSchema.safeParse({ ...valid, [field]: value })
+    assert.deepEqual(result.error?.issues.map(issue => issue.path[0]), [field])
+  }
+  assert.equal(fetch.mock.callCount(), 0)
 })
 
 test('contact rejects foreign origins, unexpected content types, oversized and malformed input', async () => {

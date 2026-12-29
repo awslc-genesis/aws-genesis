@@ -109,7 +109,7 @@
   text-wrap: pretty;
 }
 
-/* Titles of items: features, event cards, the sponsor line, the footer line. */
+/* Titles of items: features, event cards and the footer line. */
 @utility type-h3 {
   font-size: var(--fs-card);
   line-height: 1.15;
@@ -118,7 +118,7 @@
   text-wrap: balance;
 }
 
-/* Section titles and the big item titles beside them: Our Partners, Latest
+/* Section titles and the big item titles beside them: Partner with Genesis, Latest
    Events, and the three About points ("Learn the cloud"). */
 @utility type-h2 {
   font-size: var(--fs-headline);
@@ -398,8 +398,26 @@
   }
 
   .option-wheel-item {
+    /* The static homepage needs a readable selection before the first layout. */
+    opacity: 0;
+    transform: translateY(-50%);
     font-size: var(--ow-font-size);
     color: color-mix(in srgb, var(--ow-active-color) calc(var(--ow-p, 0) * 100%), var(--ow-text-color));
+  }
+
+  .option-wheel-item[aria-selected="true"] {
+    --ow-p: 1;
+    opacity: 1;
+  }
+
+  /* Follow the active label instead of drawing a frame around half the hero. */
+  .option-wheel:focus-visible:has([aria-selected="true"]) {
+    outline: none;
+  }
+
+  .option-wheel:focus-visible [aria-selected="true"] .option-wheel-label {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
   }
 
   .page-curtain {
@@ -448,6 +466,10 @@
       font-size: 3.5rem;
       margin-left: -0.06em;
     }
+  }
+
+  .partnership-art {
+    background: radial-gradient(ellipse at center, --alpha(var(--color-genesis) / 18%), transparent 70%);
   }
 
   .event-artwork {
@@ -546,55 +568,11 @@
    a slow glide that can leave the page at the top (worst on phones). In-page
    #links still glide; see PageTransition. */
 
-/* Partner logo marquee: the track holds two identical rows and slides left by
-   one row's width, then repeats. Edges fade out so logos enter and leave softly. */
-.partner-logo {
-  height: calc(var(--logo-scale, 1) * 100%);
-}
-
-.partners-marquee {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-
-.partners-marquee-track {
-  animation: partners-marquee 40s linear infinite;
-}
-
-.partners-marquee:hover .partners-marquee-track {
-  animation-play-state: paused;
-}
-
-@keyframes partners-marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   /* Skip CSS motion as well as the JS entrances and scroll effects. */
   *, *::before, *::after {
     transition-duration: 0s !important;
     animation: none !important;
-  }
-  .partners-marquee {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  .partners-marquee-track {
-    width: auto;
-  }
-  .partners-marquee-track > ul {
-    @apply grid w-full grid-cols-2 justify-items-center gap-x-6 gap-y-8 px-4 sm:grid-cols-3 sm:px-10 lg:grid-cols-4 lg:px-16 xl:grid-cols-6;
-  }
-  .partners-marquee-track li {
-    @apply w-full min-w-0 justify-center;
-  }
-  .partner-logo {
-    object-fit: contain;
-  }
-  .partners-marquee-track > [aria-hidden] {
-    display: none;
   }
 }
 
