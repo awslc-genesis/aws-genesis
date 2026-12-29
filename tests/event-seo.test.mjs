@@ -18,8 +18,8 @@ test('AWSLC 101 advertises the announced Manila schedule and actual venue withou
   assert.equal(data.name, orientation.title)
   assert.equal(new URL(data.url).pathname, '/events/aws-lc-101')
   assert.equal(new URL(data.url).origin, new URL(data.organizer.url).origin)
-  assert.equal(data.startDate, '2027-01-09T13:00:00+08:00')
-  assert.equal(data.endDate, '2027-01-09T16:00:00+08:00')
+  assert.equal(data.startDate, '2027-01-09T12:00:00+08:00')
+  assert.equal(data.endDate, '2027-01-09T17:00:00+08:00')
   assert.equal(data.location.name, 'Smith Hall AVR')
   assert.equal(data.location.address['@type'], 'PostalAddress')
   assert.equal(data.location.address.addressLocality, 'Tarlac City')
@@ -31,7 +31,7 @@ test('AWSLC 101 advertises the announced Manila schedule and actual venue withou
 test('undated sessions and incomplete or invalid event details do not produce event markup', () => {
   for (const event of EVENTS.filter(item => !item.date)) assert.equal(eventJsonLd(event), null)
   for (const change of [
-    { date: undefined }, { date: 'TBA' }, { endTime: '12:00' }, { place: undefined },
+    { date: undefined }, { date: 'TBA' }, { startTime: '13:00', endTime: '12:00' }, { place: undefined },
     { address: undefined }, { address: {} }, { mode: 'Online' },
   ]) {
     assert.equal(eventJsonLd({ ...orientation, ...change }), null)
