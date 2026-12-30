@@ -5,8 +5,10 @@ import madronio from '@/assets/images/team/madronio.webp'
 import bundukin from '@/assets/images/team/bundukin.webp'
 import sunga from '@/assets/images/team/sunga.webp'
 import bumagat from '@/assets/images/team/bumagat.webp'
+import sapad from '@/assets/images/team/sapad.webp'
 import tipay from '@/assets/images/team/tipay.webp'
 import tandaguen from '@/assets/images/team/tandaguen.webp'
+import gawat from '@/assets/images/team/gawat.webp'
 import franco from '@/assets/images/team/franco.webp'
 import chavenia from '@/assets/images/team/chavenia.webp'
 import manalili from '@/assets/images/team/manalili.webp'
@@ -42,8 +44,8 @@ export const people = {
   gozum: officer('Alexia Mikylee F. Gozum', 'Marketing and Creative Officer', 'BS Civil Engineering', gozum, 411, 531),
   manalili: officer('John Emmanuel D. Manalili', 'Chief Relation', IT, manalili, 790),
   gomez: officer('Carl Josef R. Gomez', 'Relations Associate Vice-Chief', CS, gomez, 600),
-  sapad: officer('John Michael Sapad', 'Chief of Operation', IT),
+  sapad: officer('John Michael Sapad', 'Chief of Operation', IT, sapad, 420),
   tipay: officer('Justine Carl Tipay', 'Vice Chief of Operation', null, tipay, 600),
   tandaguen: officer('Jimuel Tandaguen', 'Associate Chief of Operations', null, tandaguen, 600),
-  gawat: officer('Mic Andre Gawat', 'Finance Lead', IT),
+  gawat: officer('Mic Andre Gawat', 'Finance Lead', IT, gawat, 2048),
 }
