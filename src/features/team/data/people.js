@@ -13,6 +13,7 @@ import franco from '@/assets/images/team/franco.webp'
 import chavenia from '@/assets/images/team/chavenia.webp'
 import manalili from '@/assets/images/team/manalili.webp'
 import gomez from '@/assets/images/team/gomez.webp'
+import dador from '@/assets/images/team/dador.webp'
 import torres from '@/assets/images/team/torres.webp'
 import lapus from '@/assets/images/team/lapus.webp'
 import delaCruz from '@/assets/images/team/dela-cruz.webp'
@@ -44,6 +45,7 @@ export const people = {
   gozum: officer('Alexia Mikylee F. Gozum', 'Marketing and Creative Officer', 'BS Civil Engineering', gozum, 411, 531),
   manalili: officer('John Emmanuel D. Manalili', 'Chief Relation', IT, manalili, 790),
   gomez: officer('Carl Josef R. Gomez', 'Relations Associate Vice-Chief', CS, gomez, 600),
+  dador: officer('Gabriel D. Dador', 'Relations Associate', 'BSCS - 3A', dador, 294),
   sapad: officer('John Michael Sapad', 'Chief of Operation', IT, sapad, 420),
   tipay: officer('Justine Carl Tipay', 'Vice Chief of Operation', null, tipay, 600),
   tandaguen: officer('Jimuel Tandaguen', 'Associate Chief of Operations', null, tandaguen, 600),

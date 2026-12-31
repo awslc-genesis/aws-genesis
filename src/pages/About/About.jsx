@@ -8,6 +8,7 @@ import { departments } from '@/features/team/data/departments'
 import useReveal from '@/hooks/useReveal'
 import Seo from '@/components/common/Seo'
 import { pageTitle } from '@/config/seo'
+import Vulpes from './Vulpes'
 
 // Count the public directory, not the club's general membership.
 const officers = new Set(departments.flatMap(team => [team.lead, ...team.members]))
@@ -54,6 +55,8 @@ export default function About() {
             </p>
           </div>
         </div>
+
+        <Vulpes />
 
         {/* What we do: the three pillars. */}
         <ul className="mt-28 sm:mt-40">
