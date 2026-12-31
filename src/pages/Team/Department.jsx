@@ -78,7 +78,7 @@ function DepartmentProfile({ department }) {
             </ul>
           </section>
         )}
-        <TeamHighlights />
+        <TeamHighlights memory={department.memory} />
       </div>
     </PageLayout>
   )

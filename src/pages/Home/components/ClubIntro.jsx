@@ -1,5 +1,9 @@
+import { ArrowUpRight } from 'lucide-react'
+
+import logo from '@/assets/images/logo.webp'
 import AwsLogo from '@/components/common/AwsLogo'
 import SplitWords from '@/components/common/SplitWords'
+import TransitionLink from '@/components/common/TransitionLink'
 import { CLUB_STATEMENT, PILLARS } from '@/config/club'
 
 // On wide screens the logo sits on the centre line while the pillars scroll past.
@@ -48,6 +52,17 @@ export default function ClubIntro() {
             </li>
           ))}
         </ul>
+        <TransitionLink
+          to="/about#vulpes"
+          className="group flex items-center gap-4 border-y border-ink/10 py-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+        >
+          <img src={logo} width="500" height="500" loading="lazy" alt="" className="size-16 sm:size-20" />
+          <span>
+            <span className="type-label block text-ink/60">Behind the logo</span>
+            <span className="type-h3 mt-1 block">Meet Vulpes</span>
+          </span>
+          <ArrowUpRight aria-hidden="true" strokeWidth={1.5} className="ml-auto size-6 transition-[rotate,color] duration-300 group-hover:text-ember group-focus-visible:text-ember motion-safe:group-hover:rotate-45 motion-safe:group-focus-visible:rotate-45" />
+        </TransitionLink>
       </div>
     </div>
   )

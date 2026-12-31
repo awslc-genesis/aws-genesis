@@ -1,4 +1,5 @@
 import { people } from './people'
+import { shipmas } from './shipmas'
 
 // Draft department descriptions. Membership is separate from department recruitment.
 // Keep each application value stable for Sheets. Mirror recruiting changes in
@@ -10,6 +11,7 @@ export const departments = [
     description: 'We bring the departments together to plan the year, set priorities and make sure members have a say in what Genesis builds next.',
     lead: people.francisco,
     members: [people.asuncion, people.madronio],
+    memory: shipmas,
   },
   {
     slug: 'tech',
@@ -34,7 +36,7 @@ export const departments = [
     name: 'Relations',
     description: 'We connect Genesis with speakers, student organizations and industry partners who can bring new perspectives and opportunities to campus.',
     lead: people.manalili,
-    members: [people.gomez],
+    members: [people.gomez, people.dador],
     application: 'Relations',
     recruiting: false,
   },
