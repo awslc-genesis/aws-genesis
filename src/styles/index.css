@@ -13,6 +13,7 @@
   /* One family, Inter Tight (KDKZ type system). Emphasis comes from size,
      colour (the Genesis gradient) and weight, never a second font. */
   --font-sans: "Inter Tight", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
   --color-ink: #0e0c11;
   --color-paper: #f6f3ee;
   --color-ember: #f68a2c;

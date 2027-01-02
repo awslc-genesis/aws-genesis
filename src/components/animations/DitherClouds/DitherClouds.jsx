@@ -31,6 +31,7 @@ const CLOUD = ['var(--cloud-shadow)', 'var(--cloud-mid)', 'var(--cloud-warm)', '
  *   cloud?: string[],   // four hex colors or CSS tokens: shadow to lit top
  *   cellSize?: number,   // dither cell size in CSS pixels
  *   speed?: number,
+ *   calm?: boolean,     // soften edge boiling, depth contrast, gusts and pointer push
  *   paused?: boolean,
  *   transparent?: boolean, // draw only the clouds; the sky shows what's behind
  *   banks?: ('far' | 'mid' | 'front')[], // which cloud banks to draw, for
@@ -46,6 +47,7 @@ export default function DitherClouds({
   cloud = CLOUD,
   cellSize = 3,
   speed = 1,
+  calm = false,
   paused = false,
   transparent = false,
   banks = ALL_BANKS,
@@ -64,12 +66,13 @@ export default function DitherClouds({
       cloud: cloud.flatMap(color => rgb(styles, color)),
       cellSize,
       speed,
+      calm,
       paused,
       transparent,
       banks: ALL_BANKS.map(name => (banks.includes(name) ? 1 : 0)),
     }
     wakeRef.current?.()
-  }, [sky, cloud, cellSize, speed, paused, transparent, banks])
+  }, [sky, cloud, cellSize, speed, calm, paused, transparent, banks])
 
   useEffect(() => {
     const container = containerRef.current
@@ -97,6 +100,7 @@ export default function DitherClouds({
       pointer: uniform('uPointer'),
       sky: uniform('uSky'),
       skyAlpha: uniform('uSkyAlpha'),
+      calm: uniform('uCalm'),
       cloud: uniform('uCloud'),
       gusts: uniform('uGusts'),
       banks: uniform('uBanks'),
@@ -121,6 +125,7 @@ export default function DitherClouds({
       gl.uniform3f(u.pointer, state.x / cssCell, state.y / cssCell, state.touch)
       gl.uniform3fv(u.sky, settings.current.sky)
       gl.uniform1f(u.skyAlpha, settings.current.transparent ? 0 : 1)
+      gl.uniform1f(u.calm, settings.current.calm ? 1 : 0)
       gl.uniform3fv(u.cloud, settings.current.cloud)
       gl.uniform3fv(u.banks, settings.current.banks)
       gustData.fill(0)

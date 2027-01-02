@@ -15,6 +15,13 @@ const CLOUD_LAYERS = [
   { banks: ['front'], className: 'z-30', transparent: true },
 ]
 
+const HERO_CLOUD = [
+  'var(--color-genesis-deep)',
+  'var(--color-genesis)',
+  'var(--color-ember)',
+  'var(--color-genesis-light)',
+]
+
 export default function HomeHero({ paused }) {
   const clouds = useRef([])
   const wheelBox = useRef(null)
@@ -40,6 +47,9 @@ export default function HomeHero({ paused }) {
             ref={el => {
               clouds.current[i] = el
             }}
+            cloud={HERO_CLOUD}
+            speed={0.45}
+            calm
             banks={layer.banks}
             transparent={layer.transparent}
             paused={paused}
@@ -51,7 +61,7 @@ export default function HomeHero({ paused }) {
       <div
         ref={wheelBox}
         data-hero-wheel
-        className="absolute inset-y-0 right-0 z-20 hidden w-[min(44vw,40rem)] home-wheel-mask lg:block"
+        className="absolute top-0 right-0 bottom-[14%] z-20 hidden w-[min(44vw,40rem)] home-wheel-mask lg:block"
       >
         <OptionWheel
           items={AWS_SERVICES}
@@ -79,16 +89,16 @@ export default function HomeHero({ paused }) {
         <h1 id="hero-title" data-hero-title className="type-display">
           <span className="block">
             <span className="mr-[0.1em] inline-block overflow-hidden pb-[0.08em] align-bottom">
-              <span data-word className="inline-block pr-[0.1em]">
+              <span data-word className="inline-block pr-[0.1em] font-semibold">
                 Let’s make
               </span>
             </span>
           </span>
-          <span className="block">
+          <span className="block text-[1.22em] leading-[0.98]">
             <SplitWords
               text="history"
-              wordClassName="text-genesis-gradient type-accent pb-[0.15em]"
-              maskClassName="-mb-[0.15em]"
+              wordClassName="text-genesis-gradient font-serif italic font-medium tracking-[-0.03em] [font-optical-sizing:auto] pr-[0.12em] pb-[0.28em]"
+              maskClassName="-mb-[0.28em]"
             />
           </span>
         </h1>
