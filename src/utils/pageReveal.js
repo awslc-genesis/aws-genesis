@@ -1,7 +1,7 @@
-// Tells pages when the transition curtain has lifted, so their intro
-// animations play where the visitor can see them instead of behind the
-// curtain. The curtain (PageTransition) calls markCovered() before it swaps
-// the route and markRevealed() as it starts to lift; pages call onPageReveal().
+// Tells pages when the transition has revealed them, so their intro animations
+// play where the visitor can see them instead of while the old page fades out.
+// PageTransition calls markCovered() before it swaps the route and
+// markRevealed() as the new page starts entering; pages call onPageReveal().
 
 let revealed = false
 const listeners = new Set()

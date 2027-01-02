@@ -435,10 +435,6 @@
     outline-offset: 4px;
   }
 
-  .page-curtain {
-    clip-path: inset(100% 0 0);
-  }
-
   .ember-glow {
     background: radial-gradient(ellipse 100% 70% at 50% 120%, var(--color-flame),
       --alpha(var(--color-ember-deep) / 55%) 45%, transparent 75%);

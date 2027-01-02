@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -14,23 +14,34 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 // Waits two frames, so the newly rendered page has been laid out and painted.
 const nextPaint = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
+const pathKeyOf = to =>
+  typeof to === 'string' ? to : `${to?.pathname ?? ''}${to?.search ?? ''}${to?.hash ?? ''}`
+
 // Page transitions for the whole site. The first page shows straight away and
-// its intro plays as soon as it mounts. Moving between pages: a dark curtain
-// wipes up from the bottom, the route changes behind it and the new page starts
-// at the top, then the curtain carries on up and away. Pages start their intro
-// animations as it lifts (see utils/pageReveal).
+// its intro plays as soon as it mounts. Moving between pages: the current page
+// gently fades out and lifts slightly, the route swaps behind it at the top of
+// the page, then the new page fades in and rises into place. Pages start their
+// intro animations as the new page begins entering (see utils/pageReveal).
 export default function PageTransition({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const curtain = useRef(null)
+  const stage = useRef(null)
   const busy = useRef(false)
-  const [phase, setPhase] = useState('idle') // 'idle' | 'moving'
+  const activeTween = useRef(null)
 
   // First load: nothing covers the page, so it counts as revealed right away.
   // Layout effects run child-first, so the page's intro is already waiting.
   useLayoutEffect(() => {
     markRevealed()
   }, [])
+
+  useEffect(
+    () => () => {
+      activeTween.current?.kill()
+      activeTween.current = null
+    },
+    [],
+  )
 
   // navigate() resolves when the router has moved, but React may render the
   // new page a little later. This resolves once that page is in the DOM.
@@ -40,39 +51,79 @@ export default function PageTransition({ children }) {
     rendered.current = null
   }, [location.key])
 
-  // Route change triggered by a link: cover, swap, uncover.
+  // Route change triggered by a link: fade out, swap, fade & rise in.
   const go = useCallback(
     async to => {
       if (busy.current) return
-      if (to === location.pathname + location.search + location.hash) {
+      const currentKey = location.pathname + location.search + location.hash
+      if (pathKeyOf(to) === currentKey) {
         window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
         return
       }
       busy.current = true
-      // Download the page while the curtain comes down, not after.
+      // Download the page while the current view fades out, not after.
       preloadRoute(to)
       const reduce = reducedMotion()
-      setPhase('moving')
-      await gsap
-        .timeline()
-        .set(curtain.current, { clipPath: 'inset(100% 0% 0% 0%)' })
-        .to(curtain.current, { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0 : 0.7, ease: 'expo.inOut' })
+      const el = stage.current
 
-      markCovered()
-      const pageRendered = new Promise(resolve => { rendered.current = resolve })
-      await navigate(to)
-      await pageRendered
-      // Instant, so the refresh below measures the new page from the top.
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      await nextPaint()
-      ScrollTrigger.refresh()
-      markRevealed()
+      try {
+        if (!reduce && el) {
+          await new Promise(resolve => {
+            activeTween.current?.kill()
+            activeTween.current = gsap.to(el, {
+              opacity: 0,
+              y: -12,
+              duration: 0.22,
+              ease: 'power2.in',
+              willChange: 'transform, opacity',
+              onComplete: resolve,
+              onInterrupt: resolve,
+            })
+          })
+          gsap.set(el, { y: 0 })
+        }
 
-      await gsap
-        .timeline()
-        .to(curtain.current, { clipPath: 'inset(0% 0% 100% 0%)', duration: reduce ? 0 : 0.8, ease: 'expo.inOut' })
-      setPhase('idle')
-      busy.current = false
+        markCovered()
+        const pageRendered = new Promise(resolve => {
+          rendered.current = resolve
+        })
+        await navigate(to)
+        await pageRendered
+        // Instant, so the refresh below measures the new page from the top.
+        window.scrollTo({ top: 0, behavior: 'instant' })
+        await nextPaint()
+        ScrollTrigger.refresh()
+        markRevealed()
+
+        if (!reduce && el) {
+          await new Promise(resolve => {
+            activeTween.current?.kill()
+            activeTween.current = gsap.fromTo(
+              el,
+              { opacity: 0, y: 18 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.55,
+                ease: 'expo.out',
+                clearProps: 'transform,opacity,willChange',
+                onComplete: resolve,
+                onInterrupt: resolve,
+              },
+            )
+          })
+        } else if (el) {
+          gsap.set(el, { clearProps: 'transform,opacity,willChange' })
+        }
+      } finally {
+        rendered.current = null
+        activeTween.current = null
+        if (stage.current) {
+          gsap.set(stage.current, { clearProps: 'transform,opacity,willChange' })
+        }
+        markRevealed()
+        busy.current = false
+      }
     },
     [location, navigate],
   )
@@ -118,19 +169,10 @@ export default function PageTransition({ children }) {
 
   return (
     <TransitionContext.Provider value={{ go }}>
-      {children}
-
-      <div
-        ref={curtain}
-        aria-hidden={phase === 'idle'}
-        className={`page-curtain fixed inset-0 z-[90] flex flex-col bg-ink text-paper ${phase === 'idle' ? 'pointer-events-none invisible' : ''}`}
-      >
-        {/* Warm glow from the bottom edge, the site's ember palette. */}
-        <div
-          aria-hidden="true"
-          className="ember-glow absolute inset-0"
-        />
-
+      <div className="min-h-svh bg-paper">
+        <div ref={stage}>
+          {children}
+        </div>
       </div>
     </TransitionContext.Provider>
   )
