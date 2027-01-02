@@ -45,8 +45,8 @@ float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 float bayer8(vec2 a) { return bayer4(0.5 * a) * 0.25 + bayer2(a) + 1.0 / 128.0; }
 
 // One bank of clouds: rows of round puffs under a rolling skyline.
-// Returns brightness in x, coverage (0 or 1) in y, and edge density (0..1) in z.
-vec3 bank(vec2 p, vec2 view, float id, float spacing, float level, float swell, float drift) {
+// Returns brightness in x and coverage (0 or 1) in y.
+vec2 bank(vec2 p, vec2 view, float id, float spacing, float level, float swell, float drift) {
   float x = p.x + drift;
   float cell = floor(x / spacing);
   vec3 normal = vec3(0.0);
@@ -78,21 +78,13 @@ vec3 bank(vec2 p, vec2 view, float id, float spacing, float level, float swell, 
       weight += w;
     }
   }
-  if (weight == 0.0) {
-    if (uCalm > 0.5 || p.y >= skyline - spacing * 2.0) return vec3(0.0);
-    return vec3(0.2, 1.0, 1.0);
-  }
+  if (weight == 0.0) return p.y < skyline - spacing * 2.0 ? vec2(0.2, 1.0) : vec2(0.0);
   normal = normalize(normal);
   vec3 light = normalize(vec3(0.5, 0.75, 0.42));
   float lit = dot(normal, light) * 0.62 + 0.3;
-  // Keep orange along the curved puff edges and fade hollow toward the middle.
-  float rim = smoothstep(0.18, 0.92, 1.0 - clamp(normal.z, 0.0, 1.0));
-  rim = pow(rim, 1.25);
-  // Gently taper lower interior edges so the base stays airy.
-  rim *= mix(1.0, 0.45, smoothstep(spacing * 0.8, spacing * 3.6, skyline - p.y));
   // Clouds sink into their own shadow further below the skyline.
   lit *= mix(1.0, mix(0.4, 0.75, uCalm), smoothstep(0.0, spacing * 3.4, skyline - p.y));
-  return vec3(clamp(lit, 0.0, 1.0), 1.0, mix(1.0, rim, uCalm));
+  return vec2(clamp(lit, 0.0, 1.0), 1.0);
 }
 
 void main() {
@@ -134,9 +126,9 @@ void main() {
   vec2 span = vec2(view.x, view.y * mix(0.64, 0.72, wide));
 
   float rise = (1.0 - uPresence) * 0.45;
-  vec3 far = vec3(0.0);
-  vec3 mid = vec3(0.0);
-  vec3 front = vec3(0.0);
+  vec2 far = vec2(0.0);
+  vec2 mid = vec2(0.0);
+  vec2 front = vec2(0.0);
   if (uBanks.x > 0.5) far = bank(p + vec2(0.0, rise * 0.5), span, 1.0, 0.075, 0.36, 0.5, uTime * 0.006 + 3.0);
   if (uBanks.y > 0.5) mid = bank(p + vec2(0.0, rise * 0.8), span, 2.0, 0.11, 0.2, 0.42, uTime * 0.011 + 7.0);
   if (uBanks.z > 0.5) front = bank(p + vec2(0.0, rise * 1.2), span, 3.0, 0.15, 0.03, 0.3, uTime * 0.018 + 1.0);
@@ -145,23 +137,18 @@ void main() {
   vec3 color = uSky;
 
   float tone = 0.0;
-  float density = 0.0;
   tone = mix(tone, far.x * mix(0.62, 0.78, uCalm), far.y);
-  density = mix(density, far.z * mix(1.0, 0.55, uCalm), far.y);
   tone = mix(tone, mid.x * mix(0.85, 0.9, uCalm), mid.y);
-  density = mix(density, mid.z * mix(1.0, 0.75, uCalm), mid.y);
   tone = mix(tone, front.x, front.y);
-  density = mix(density, front.z, front.y);
   float cloud = max(far.y, max(mid.y, front.y));
   tone += near * mix(0.22, 0.08, uCalm) * cloud;
   tone += gustLight * mix(0.04, 0.015, uCalm) * cloud;
   tone *= mix(mix(0.4, 0.75, uCalm), 1.0, uPresence);
-  density *= mix(mix(1.0, 0.6, uCalm), 1.0, uPresence);
 
   float alpha = uSkyAlpha;
-  if (cloud > 0.5 && density > threshold) {
+  if (cloud > 0.5) {
     float steps = clamp(tone, 0.0, 0.999) * 3.0;
-    color = uCloud[int(floor(steps)) + (fract(steps) > bayer8(cell + vec2(3.0, 5.0)) ? 1 : 0)];
+    color = uCloud[int(floor(steps)) + (fract(steps) > threshold ? 1 : 0)];
     alpha = 1.0;
   }
   // The canvas is premultiplied, so a see-through sky must be black too.
