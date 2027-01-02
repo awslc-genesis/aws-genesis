@@ -78,21 +78,6 @@ export function drawFrame({ ctx, dpr, pad }, { glyphs, labelFont }, { frame, pul
   ctx.lineWidth = 1;
 
   const moved = Math.hypot(glyph.offset.x, glyph.offset.y);
-  if (moved > 1) {
-    const hx = (glyph.box.x1 + glyph.box.x2) / 2;
-    const hy = (glyph.box.y1 + glyph.box.y2) / 2;
-    ctx.beginPath();
-    ctx.moveTo(hx, hy);
-    ctx.lineTo(hx + glyph.offset.x, hy + glyph.offset.y);
-    ctx.setLineDash([3, 4]);
-    ctx.globalAlpha = 0.45 * a;
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.rect(Math.round(hx) - 2, Math.round(hy) - 2, 4, 4);
-    ctx.globalAlpha = 0.7 * a;
-    ctx.fill();
-  }
 
   ctx.beginPath();
   ctx.rect(x1, y1, x2 - x1, y2 - y1);
